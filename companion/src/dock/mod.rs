@@ -2,9 +2,12 @@
 //! (github.com/andreumassanet/impasto), GPL-3.0.
 
 mod apps;
+mod drops;
 mod shelf;
+mod trash;
 
 use std::cell::{Cell, RefCell};
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -18,18 +21,30 @@ use crate::widgets::anim::{self, Tween};
 use crate::widgets::motion::{Motion, Origin};
 use apps::Apps;
 use shelf::Shelf;
+use trash::Trash;
 
 /// How large the icon under the pointer grows.
 const MAGNIFY: f64 = 1.55;
 const HIDE_DELAY: Duration = Duration::from_millis(500);
+/// How long an icon may hop while its app takes to open.
+const BOUNCE_FOR: Duration = Duration::from_secs(8);
+/// How many closed apps the dock remembers.
+const REMEMBER: usize = 12;
 
-/// One app on the dock: pinned, running, or both.
+#[derive(Clone, Copy, PartialEq)]
+enum Kind {
+    Pinned,
+    Running,
+    Recent,
+}
+
+/// One app on the dock: pinned, running, or closed lately.
 struct Item {
     key: String,
     id: Option<String>,
     name: String,
     icon: Option<gio::Icon>,
-    pinned: bool,
+    kind: Kind,
     windows: Vec<Window>,
 }
 
@@ -37,12 +52,21 @@ impl Item {
     fn active(&self) -> bool {
         self.windows.iter().any(|w| w.focused)
     }
+
+    fn pinned(&self) -> bool {
+        self.kind == Kind::Pinned
+    }
 }
 
-/// Velatura's dock: pinned apps first, then whatever else runs, one icon per
-/// app with a dot per window. "fixed" keeps its space; "autohide" waits on
-/// the screen's bottom edge; "smart" steps aside only while a window on the
-/// workspace would sit under it.
+/// What the dock keeps between sessions: the pinned apps and the recent ones.
+pub type Save = Rc<dyn Fn(Vec<String>, Vec<String>)>;
+
+/// The dock, after macOS': pinned apps first, in the order they were dragged
+/// to; then whatever else runs; then the apps closed lately; then the trash.
+/// One dot under a running app (or one per window), an icon that hops while
+/// its app opens, icons dragged out to leave and .desktop files dropped in
+/// to stay. "fixed" keeps its space; "autohide" waits on the screen's bottom
+/// edge; "smart" steps aside only while a window would sit under it.
 pub struct Dock {
     window: gtk::Window,
     motion: Motion,
@@ -55,33 +79,49 @@ pub struct Dock {
     niri: Rc<Niri>,
     apps: Apps,
     pinned: RefCell<Vec<String>>,
+    recent: RefCell<Vec<String>>,
+    recents: usize,
+    indicator: String,
+    bounce: bool,
+    trash: Option<Rc<Trash>>,
+    launching: RefCell<HashSet<String>>,
+    running: RefCell<HashMap<String, Option<String>>>,
     mode: String,
     shown: Cell<bool>,
     hovered: Cell<bool>,
     menu_open: Cell<bool>,
+    dragging: Cell<bool>,
     timer: Cell<Option<glib::SourceId>>,
     signature: RefCell<String>,
-    save: Rc<dyn Fn(Vec<String>)>,
+    save: Save,
 }
 
 impl Dock {
-    pub fn new(
-        app: &gtk::Application,
-        config: &crate::config::Dock,
-        save: Rc<dyn Fn(Vec<String>)>,
-    ) -> Rc<Self> {
+    pub fn new(app: &gtk::Application, config: &crate::config::Dock, save: Save) -> Rc<Self> {
         let mode = config.mode.as_str();
         let icon = config.size.clamp(24, 72) as i32;
         let magnify = if config.magnify { MAGNIFY } else { 1.0 };
         // Room around the capsule for the icons to swell into: they grow from
         // their bottom centre, by their whole height (icon, padding, dots).
         let item = icon as f64 + 16.0;
-        let headroom = (item * (magnify - 1.0)).ceil() as i32 + 2;
+        let headroom = (item * (magnify - 1.0)).ceil() as i32 + 2 + if config.bounce { 14 } else { 0 };
         let sides = (item * (magnify - 1.0) / 2.0).ceil() as i32 + 2;
-        let window = gtk::Window::builder()
-            .application(app)
-            .decorated(false)
-            .build();
+        // an id pinned under another name (a .desktop renamed, or pinned
+        // by its window class) is found again through the window class
+        let apps = Apps::load();
+        let mut pinned: Vec<String> = Vec::new();
+        for id in &config.pinned {
+            let found = if apps.get(id).is_some() {
+                Some(id.clone())
+            } else {
+                apps.id_for(id.trim_end_matches(".desktop")).map(str::to_owned)
+            };
+            let id = found.unwrap_or_else(|| id.clone());
+            if !pinned.contains(&id) {
+                pinned.push(id);
+            }
+        }
+        let window = gtk::Window::builder().application(app).decorated(false).build();
         window.add_css_class("octopus-popup");
         window.init_layer_shell();
         window.set_namespace(Some("octopus-dock"));
@@ -102,25 +142,46 @@ impl Dock {
         let motion = Motion::new(&capsule, Origin::BottomEdge);
         window.set_child(Some(&motion));
 
-        let dock = Rc::new(Self {
-            window,
-            motion,
-            tween: Tween::new(0.0),
-            capsule,
-            shelf: shelf.clone(),
-            swell: Tween::new(0.0),
-            icon,
-            headroom,
-            niri: Niri::shared(),
-            apps: Apps::load(),
-            pinned: RefCell::new(config.pinned.clone()),
-            mode: mode.to_owned(),
-            shown: Cell::new(false),
-            hovered: Cell::new(false),
-            menu_open: Cell::new(false),
-            timer: Cell::new(None),
-            signature: RefCell::new(String::new()),
-            save,
+        let dock = Rc::new_cyclic(|weak: &std::rc::Weak<Dock>| {
+            let trash = config.trash.then(|| {
+                let weak = weak.clone();
+                Trash::new(
+                    icon,
+                    Rc::new(move |id: &str| {
+                        if let Some(d) = weak.upgrade() {
+                            d.set_pinned(id, false);
+                        }
+                    }),
+                )
+            });
+            Self {
+                window,
+                motion,
+                tween: Tween::new(0.0),
+                capsule,
+                shelf: shelf.clone(),
+                swell: Tween::new(0.0),
+                icon,
+                headroom,
+                niri: Niri::shared(),
+                apps,
+                pinned: RefCell::new(pinned),
+                recent: RefCell::new(config.recent.clone()),
+                recents: config.recents.min(6) as usize,
+                indicator: config.indicator.clone(),
+                bounce: config.bounce,
+                trash,
+                launching: RefCell::default(),
+                running: RefCell::default(),
+                mode: mode.to_owned(),
+                shown: Cell::new(false),
+                hovered: Cell::new(false),
+                menu_open: Cell::new(false),
+                dragging: Cell::new(false),
+                timer: Cell::new(None),
+                signature: RefCell::new(String::new()),
+                save,
+            }
         });
 
         let pointer = gtk::EventControllerMotion::new();
@@ -165,10 +226,12 @@ impl Dock {
             });
             dock.shelf.add_controller(swelling);
         }
+        dock.accept_drops();
 
         let weak = Rc::downgrade(&dock);
         dock.niri.windows.subscribe(move |_| {
             if let Some(d) = weak.upgrade() {
+                d.remember_closed();
                 d.render();
                 d.settle(HIDE_DELAY);
             }
@@ -181,9 +244,26 @@ impl Dock {
         });
 
         dock.motion.set_progress(0.0);
+        // hidden, the dock may only take the pointer along the screen's edge;
+        // without a region the whole invisible window would catch it
+        let weak = Rc::downgrade(&dock);
+        dock.window.connect_map(move |_| {
+            let weak = weak.clone();
+            glib::idle_add_local_once(move || {
+                if let Some(d) = weak.upgrade() {
+                    d.refresh_input();
+                }
+            });
+        });
         dock.window.present();
         dock.settle(Duration::from_millis(300));
         dock
+    }
+
+    fn key_of(&self, w: &Window) -> (String, Option<String>) {
+        let id = self.apps.id_for(&w.app_id).map(str::to_owned);
+        let key = id.clone().unwrap_or_else(|| format!("class:{}", w.app_id.to_lowercase()));
+        (key, id)
     }
 
     fn items(&self) -> Vec<Item> {
@@ -192,19 +272,16 @@ impl Dock {
             .pinned
             .borrow()
             .iter()
-            .map(|id| self.describe(Some(id.clone()), id.clone(), true))
+            .map(|id| self.describe(Some(id.clone()), id.clone(), Kind::Pinned))
             .collect();
         let mut sorted = windows;
         sorted.sort_by_key(|w| w.id);
         for w in sorted {
-            let id = self.apps.id_for(&w.app_id).map(str::to_owned);
-            let key = id
-                .clone()
-                .unwrap_or_else(|| format!("class:{}", w.app_id.to_lowercase()));
+            let (key, id) = self.key_of(&w);
             match items.iter_mut().find(|i| i.key == key) {
                 Some(item) => item.windows.push(w),
                 None => {
-                    let mut item = self.describe(id, key, false);
+                    let mut item = self.describe(id, key, Kind::Running);
                     if item.name.is_empty() {
                         item.name = w.app_id.clone();
                     }
@@ -213,48 +290,105 @@ impl Dock {
                 }
             }
         }
+        let shown: Vec<String> = self
+            .recent
+            .borrow()
+            .iter()
+            .filter(|id| !items.iter().any(|i| &i.key == *id) && self.apps.get(id).is_some())
+            .take(self.recents)
+            .cloned()
+            .collect();
+        for id in shown {
+            items.push(self.describe(Some(id.clone()), id, Kind::Recent));
+        }
         items
     }
 
-    fn describe(&self, id: Option<String>, key: String, pinned: bool) -> Item {
+    fn describe(&self, id: Option<String>, key: String, kind: Kind) -> Item {
         let app = id.as_deref().and_then(|id| self.apps.get(id));
         Item {
             name: app.map(|a| a.name().to_string()).unwrap_or_default(),
             icon: app.and_then(|a| a.icon()),
             key,
             id,
-            pinned,
+            kind,
             windows: Vec::new(),
         }
     }
 
+    /// An app whose last window closed joins the recent ones, newest first.
+    fn remember_closed(&self) {
+        let now: HashMap<String, Option<String>> = self.niri.windows.get().iter().map(|w| self.key_of(w)).collect();
+        let before = std::mem::replace(&mut *self.running.borrow_mut(), now.clone());
+        let mut changed = false;
+        for (key, id) in before {
+            let Some(id) = id else { continue };
+            if now.contains_key(&key) || self.pinned.borrow().contains(&id) {
+                continue;
+            }
+            let mut recent = self.recent.borrow_mut();
+            recent.retain(|r| r != &id);
+            recent.insert(0, id);
+            recent.truncate(REMEMBER);
+            changed = true;
+        }
+        for key in now.keys() {
+            self.launching.borrow_mut().remove(key);
+        }
+        if changed {
+            self.persist();
+        }
+    }
+
+    fn persist(&self) {
+        (self.save)(self.pinned.borrow().clone(), self.recent.borrow().clone());
+    }
+
     fn render(self: &Rc<Self>) {
         let items = self.items();
+        let launching = self.launching.borrow().iter().cloned().collect::<Vec<_>>().join(",");
         let signature: String = items
             .iter()
-            .map(|i| format!("{}:{}:{}:{};", i.key, i.windows.len(), i.active(), i.pinned))
-            .collect();
+            .map(|i| format!("{}:{}:{}:{};", i.key, i.windows.len(), i.active(), i.kind as u8))
+            .collect::<String>()
+            + &launching;
         if *self.signature.borrow() == signature {
             return;
         }
         *self.signature.borrow_mut() = signature;
-        self.shelf.clear();
-        let pinned_count = items.iter().filter(|i| i.pinned).count();
-        for (index, item) in items.into_iter().enumerate() {
-            if index == pinned_count && pinned_count > 0 {
-                let divider = gtk::Separator::new(gtk::Orientation::Vertical);
-                divider.add_css_class("dock-divider");
-                self.shelf.append(&divider);
+        if let Some(trash) = &self.trash {
+            if trash.button.parent().is_some() {
+                trash.button.unparent();
             }
+        }
+        self.shelf.clear();
+        let mut last: Option<Kind> = None;
+        for item in items {
+            if last.is_some_and(|k| k != item.kind) {
+                self.shelf.append(&divider());
+            }
+            last = Some(item.kind);
             self.shelf.append(&self.button(item));
+        }
+        if let Some(trash) = &self.trash {
+            if last.is_some() {
+                self.shelf.append(&divider());
+            }
+            self.shelf.append(&trash.button);
         }
         self.window.set_visible(self.shelf.first_child().is_some());
         crate::popup::fit(&self.capsule);
         if self.mode == "fixed" {
             let (_, height, _, _) = self.capsule.measure(gtk::Orientation::Vertical, -1);
-            self.window
-                .set_exclusive_zone(height - self.headroom + self.capsule.margin_bottom());
+            self.window.set_exclusive_zone(height - self.headroom + self.capsule.margin_bottom());
         }
+        // the window's size changes with its icons, and the region with it
+        let weak = Rc::downgrade(self);
+        glib::idle_add_local_once(move || {
+            if let Some(d) = weak.upgrade() {
+                d.refresh_input();
+            }
+        });
     }
 
     fn button(self: &Rc<Self>, item: Item) -> gtk::Button {
@@ -263,13 +397,22 @@ impl Dock {
         if item.active() {
             button.add_css_class("active");
         }
+        match item.kind {
+            Kind::Pinned => button.add_css_class("pinned"),
+            Kind::Recent => button.add_css_class("recent"),
+            Kind::Running => {}
+        }
+        if self.launching.borrow().contains(&item.key) && item.windows.is_empty() {
+            button.add_css_class("bouncing");
+        }
         button.set_tooltip_text(Some(&item.name));
         let column = gtk::Box::new(gtk::Orientation::Vertical, 4);
         column.append(&self.icon_of(&item));
         let dots = gtk::Box::new(gtk::Orientation::Horizontal, 3);
         dots.set_halign(gtk::Align::Center);
         dots.add_css_class("dock-dots");
-        for _ in 0..item.windows.len().min(3) {
+        let count = if self.indicator == "dots" { item.windows.len().min(3) } else { item.windows.len().min(1) };
+        for _ in 0..count {
             let dot = gtk::Box::new(gtk::Orientation::Horizontal, 0);
             dot.add_css_class("dock-dot");
             dots.append(&dot);
@@ -309,7 +452,87 @@ impl Dock {
             }
         });
         button.add_controller(click);
+        if let Some(id) = &item.id {
+            self.draggable(&button, id, item.pinned());
+        }
         button
+    }
+
+    /// Any app can be dragged within the dock to pin it there; a pinned one
+    /// dragged out and let go anywhere else leaves the dock.
+    fn draggable(self: &Rc<Self>, button: &gtk::Button, id: &str, pinned: bool) {
+        let source = gtk::DragSource::new();
+        source.set_actions(gdk::DragAction::MOVE);
+        let payload = id.to_owned();
+        source.connect_prepare(move |_, _, _| Some(drops::provider(&payload)));
+        let (weak, b) = (Rc::downgrade(self), button.clone());
+        source.connect_drag_begin(move |source, _| {
+            source.set_icon(Some(&gtk::WidgetPaintable::new(Some(&b))), 24, 24);
+            b.add_css_class("dragging");
+            if let Some(d) = weak.upgrade() {
+                d.dragging.set(true);
+            }
+        });
+        let (weak, b) = (Rc::downgrade(self), button.clone());
+        source.connect_drag_end(move |_, _, _| {
+            b.remove_css_class("dragging");
+            if let Some(d) = weak.upgrade() {
+                d.dragging.set(false);
+                d.settle(HIDE_DELAY);
+            }
+        });
+        let (weak, id) = (Rc::downgrade(self), id.to_owned());
+        // let go anywhere but the dock: it leaves; Escape only stops the drag
+        source.connect_drag_cancel(move |_, _, reason| {
+            if pinned && reason != gdk::DragCancelReason::UserCancelled {
+                if let Some(d) = weak.upgrade() {
+                    d.set_pinned(&id, false);
+                }
+            }
+            false
+        });
+        button.add_controller(source);
+    }
+
+    /// The shelf takes dock icons (to reorder or pin) and .desktop files (to pin).
+    fn accept_drops(self: &Rc<Self>) {
+        let drop = gtk::DropTarget::new(glib::Type::INVALID, gdk::DragAction::MOVE | gdk::DragAction::COPY);
+        drop.set_types(&drops::types());
+        let capsule = self.capsule.clone();
+        drop.connect_enter(move |_, _, _| {
+            capsule.add_css_class("receiving");
+            gdk::DragAction::MOVE
+        });
+        let capsule = self.capsule.clone();
+        drop.connect_leave(move |_| capsule.remove_css_class("receiving"));
+        let weak = Rc::downgrade(self);
+        drop.connect_drop(move |_, value, x, _| {
+            let Some(d) = weak.upgrade() else { return false };
+            d.capsule.remove_css_class("receiving");
+            let at = drops::slot(&d.shelf, x);
+            let ids: Vec<String> = if let Some(id) = drops::dragged(value) {
+                vec![id]
+            } else if let Ok(files) = value.get::<gdk::FileList>() {
+                files.files().iter().filter_map(drops::desktop_id).filter(|id| d.apps.get(id).is_some()).collect()
+            } else {
+                Vec::new()
+            };
+            if ids.is_empty() {
+                return false;
+            }
+            {
+                let mut pinned = d.pinned.borrow_mut();
+                for (n, id) in ids.iter().enumerate() {
+                    drops::place(&mut pinned, id, at + n);
+                }
+            }
+            d.recent.borrow_mut().retain(|r| !ids.contains(r));
+            d.persist();
+            d.signature.borrow_mut().clear();
+            d.render();
+            true
+        });
+        self.shelf.add_controller(drop);
     }
 
     /// The icon loaded at its magnified size and drawn smaller at rest, so
@@ -323,13 +546,7 @@ impl Dock {
         let theme = gtk::IconTheme::for_display(&WidgetExt::display(&self.window));
         let scale = self.window.scale_factor();
         let paintable = match &item.icon {
-            Some(icon) => theme.lookup_by_gicon(
-                icon,
-                large,
-                scale,
-                gtk::TextDirection::None,
-                gtk::IconLookupFlags::empty(),
-            ),
+            Some(icon) => theme.lookup_by_gicon(icon, large, scale, gtk::TextDirection::None, gtk::IconLookupFlags::empty()),
             None => theme.lookup_icon(
                 item.key.trim_start_matches("class:"),
                 &["application-x-executable"],
@@ -345,7 +562,7 @@ impl Dock {
 
     /// Opens it if nothing runs, focuses it if it is not focused, otherwise
     /// cycles through its windows.
-    fn activate(&self, item: &Item) {
+    fn activate(self: &Rc<Self>, item: &Item) {
         if item.windows.is_empty() {
             self.launch(item);
             return;
@@ -360,10 +577,22 @@ impl Dock {
         }
     }
 
-    fn launch(&self, item: &Item) {
-        if let Some(id) = &item.id {
-            self.apps.launch(id);
+    fn launch(self: &Rc<Self>, item: &Item) {
+        let Some(id) = &item.id else { return };
+        self.apps.launch(id);
+        if !self.bounce || !item.windows.is_empty() {
+            return;
         }
+        self.launching.borrow_mut().insert(item.key.clone());
+        self.render();
+        let (weak, key) = (Rc::downgrade(self), item.key.clone());
+        glib::timeout_add_local_once(BOUNCE_FOR, move || {
+            if let Some(d) = weak.upgrade() {
+                if d.launching.borrow_mut().remove(&key) {
+                    d.render();
+                }
+            }
+        });
     }
 
     fn set_pinned(self: &Rc<Self>, id: &str, pin: bool) {
@@ -372,9 +601,17 @@ impl Dock {
             pinned.retain(|p| p != id);
             if pin {
                 pinned.push(id.to_owned());
+                self.recent.borrow_mut().retain(|r| r != id);
             }
         }
-        (self.save)(self.pinned.borrow().clone());
+        self.persist();
+        self.signature.borrow_mut().clear();
+        self.render();
+    }
+
+    fn forget(self: &Rc<Self>, id: &str) {
+        self.recent.borrow_mut().retain(|r| r != id);
+        self.persist();
         self.signature.borrow_mut().clear();
         self.render();
     }
@@ -401,14 +638,7 @@ impl Dock {
         };
 
         for w in &item.windows {
-            let entry = row(
-                if w.focused {
-                    "radio_button_checked"
-                } else {
-                    "web_asset"
-                },
-                &w.title,
-            );
+            let entry = row(if w.focused { "radio_button_checked" } else { "web_asset" }, &w.title);
             let (niri, id, pop) = (self.niri.clone(), w.id, popover.clone());
             entry.connect_clicked(move |_| {
                 niri.focus(id);
@@ -422,14 +652,7 @@ impl Dock {
             column.append(&line);
         }
         if item.id.is_some() {
-            let open = row(
-                "add",
-                if item.windows.is_empty() {
-                    t("abrir")
-                } else {
-                    t("nova janela")
-                },
-            );
+            let open = row("add", if item.windows.is_empty() { t("abrir") } else { t("nova janela") });
             let (weak, target, pop) = (Rc::downgrade(self), item.clone(), popover.clone());
             open.connect_clicked(move |_| {
                 if let Some(d) = weak.upgrade() {
@@ -439,19 +662,10 @@ impl Dock {
             });
             column.append(&open);
             let pin = row(
-                if item.pinned { "keep_off" } else { "keep" },
-                if item.pinned {
-                    t("desafixar")
-                } else {
-                    t("fixar")
-                },
+                if item.pinned() { "keep_off" } else { "keep" },
+                if item.pinned() { t("tirar do dock") } else { t("manter no dock") },
             );
-            let (weak, id, pinned, pop) = (
-                Rc::downgrade(self),
-                item.id.clone().unwrap_or_default(),
-                item.pinned,
-                popover.clone(),
-            );
+            let (weak, id, pinned, pop) = (Rc::downgrade(self), item.id.clone().unwrap_or_default(), item.pinned(), popover.clone());
             pin.connect_clicked(move |_| {
                 pop.popdown();
                 if let Some(d) = weak.upgrade() {
@@ -459,21 +673,21 @@ impl Dock {
                 }
             });
             column.append(&pin);
+            if item.kind == Kind::Recent {
+                let forget = row("history_toggle_off", t("tirar dos recentes"));
+                let (weak, id, pop) = (Rc::downgrade(self), item.id.clone().unwrap_or_default(), popover.clone());
+                forget.connect_clicked(move |_| {
+                    pop.popdown();
+                    if let Some(d) = weak.upgrade() {
+                        d.forget(&id);
+                    }
+                });
+                column.append(&forget);
+            }
         }
         if !item.windows.is_empty() {
-            let close = row(
-                "close",
-                if item.windows.len() > 1 {
-                    t("fechar todas")
-                } else {
-                    t("fechar")
-                },
-            );
-            let (niri, ids, pop) = (
-                self.niri.clone(),
-                item.windows.iter().map(|w| w.id).collect::<Vec<_>>(),
-                popover.clone(),
-            );
+            let close = row("close", if item.windows.len() > 1 { t("sair de todas") } else { t("sair") });
+            let (niri, ids, pop) = (self.niri.clone(), item.windows.iter().map(|w| w.id).collect::<Vec<_>>(), popover.clone());
             close.connect_clicked(move |_| {
                 for id in &ids {
                     niri.close(*id);
@@ -514,15 +728,12 @@ impl Dock {
         let (w, h) = (bounds.width() as f64, bounds.height() as f64);
         let below = self.window.height() as f64 - (bounds.y() as f64 + h);
         let dock = [(sw - w) / 2.0, sh - h - below, w, h];
-        let connector = monitor
-            .connector()
-            .map(|c| c.to_string())
-            .unwrap_or_default();
+        let connector = monitor.connector().map(|c| c.to_string()).unwrap_or_default();
         self.niri.covers(&connector, dock)
     }
 
     fn wanted(&self) -> bool {
-        if self.hovered.get() || self.menu_open.get() {
+        if self.hovered.get() || self.menu_open.get() || self.dragging.get() {
             return true;
         }
         match self.mode.as_str() {
@@ -542,13 +753,12 @@ impl Dock {
             return;
         }
         let weak = Rc::downgrade(self);
-        self.timer
-            .set(Some(glib::timeout_add_local_once(delay, move || {
-                if let Some(d) = weak.upgrade() {
-                    d.timer.set(None);
-                    d.show(d.wanted());
-                }
-            })));
+        self.timer.set(Some(glib::timeout_add_local_once(delay, move || {
+            if let Some(d) = weak.upgrade() {
+                d.timer.set(None);
+                d.show(d.wanted());
+            }
+        })));
     }
 
     fn show(&self, on: bool) {
@@ -560,11 +770,7 @@ impl Dock {
             &self.motion,
             if on { 1.0 } else { 0.0 },
             if on { 320 } else { 220 },
-            if on {
-                anim::EMPHASIZED_DECELERATE
-            } else {
-                anim::EMPHASIZED_ACCELERATE
-            },
+            if on { anim::EMPHASIZED_DECELERATE } else { anim::EMPHASIZED_ACCELERATE },
             move |p| motion.set_progress(p),
             || {},
         );
@@ -573,14 +779,7 @@ impl Dock {
 
     fn set_swell(&self, to: f64) {
         let shelf = self.shelf.clone();
-        self.swell.animate(
-            &self.shelf,
-            to,
-            if to > 0.5 { 180 } else { 240 },
-            anim::STANDARD,
-            move |v| shelf.set_swell(v),
-            || {},
-        );
+        self.swell.animate(&self.shelf, to, if to > 0.5 { 180 } else { 240 }, anim::STANDARD, move |v| shelf.set_swell(v), || {});
     }
 
     /// Hidden, only a sliver along the screen's edge takes the pointer, so
@@ -597,15 +796,16 @@ impl Dock {
             gtk::cairo::RectangleInt::new(0, 0, w, h)
         } else {
             match self.capsule.compute_bounds(&self.window) {
-                Some(b) => gtk::cairo::RectangleInt::new(
-                    b.x() as i32,
-                    b.y() as i32,
-                    b.width().ceil() as i32,
-                    h - b.y() as i32,
-                ),
+                Some(b) => gtk::cairo::RectangleInt::new(b.x() as i32, b.y() as i32, b.width().ceil() as i32, h - b.y() as i32),
                 None => gtk::cairo::RectangleInt::new(0, 0, w, h),
             }
         };
         surface.set_input_region(Some(&gtk::cairo::Region::create_rectangle(&rect)));
     }
+}
+
+fn divider() -> gtk::Separator {
+    let divider = gtk::Separator::new(gtk::Orientation::Vertical);
+    divider.add_css_class("dock-divider");
+    divider
 }

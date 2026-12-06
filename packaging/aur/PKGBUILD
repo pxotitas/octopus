@@ -3,19 +3,19 @@ pkgname=octopus-shell-git
 _pkgname=octopus
 pkgver=r0.0000000
 pkgrel=1
-pkgdesc="A cozy material 3 shell for niri: a vertical waybar and a rust + gtk4 companion"
+pkgdesc="A cozy material 3 shell for niri: a vertical bar and its panels in rust + gtk4"
 arch=(x86_64 aarch64)
 url="https://github.com/pxotitas/octopus"
 license=(GPL-3.0-or-later)
 depends=(
-  niri waybar gtk4 gtk4-layer-shell gtk3 glib2 pam dbus
-  python python-dateutil
+  niri gtk4 gtk4-layer-shell glib2 pam dbus
+  lua curl python python-dateutil iso-codes
   matugen awww cliphist wl-clipboard wtype
   playerctl cava brightnessctl pipewire libpulse
   networkmanager bluez-utils fd rofi
   ttf-material-symbols-variable unicode-emoji unicode-cldr-annotations
 )
-makedepends=(git cargo gcc pkgconf)
+makedepends=(git cargo pkgconf)
 optdepends=(
   'matuwall: the wallpaper picker on Mod+Shift+W'
   'fuzzel: the other launcher, themed with the wallpaper'
@@ -51,14 +51,11 @@ build() {
   export CARGO_TARGET_DIR=target
   export OCTOPUS_DATA_DIR=/usr/share/octopus
   cargo build --frozen --release --manifest-path companion/Cargo.toml
-  gcc $CFLAGS -shared -fPIC -o tray-arrow.so waybar/tray-arrow.c \
-    $(pkg-config --cflags --libs gtk+-3.0) -lm $LDFLAGS
 }
 
 package() {
   cd "$_pkgname"
   install -Dm755 target/release/octopus "$pkgdir/usr/bin/octopus"
-  install -Dm755 tray-arrow.so "$pkgdir/usr/lib/octopus/tray-arrow.so"
 
   # matuwall's hooks run octopus-theme after a wallpaper is applied
   printf '#!/bin/sh\nexec "${XDG_CONFIG_HOME:-$HOME/.config}/octopus/scripts/theme.sh" "$@"\n' \
@@ -66,11 +63,10 @@ package() {
   install -Dm755 octopus-theme "$pkgdir/usr/bin/octopus-theme"
 
   local data="$pkgdir/usr/share/octopus"
-  install -dm755 "$data/waybar" "$data/rofi"
+  install -dm755 "$data/rofi"
   cp -r --no-preserve=ownership scripts matugen assets "$data/"
   install -m644 cava.conf octopus.toml niri.kdl "$data/"
   install -m644 rofi/config.rasi "$data/rofi/"
-  install -m644 waybar/style.css "$data/waybar/"
   echo "$pkgver" > "$data/VERSION"
 
   install -Dm644 assets/octopus-reminders.desktop "$pkgdir/usr/share/applications/octopus-reminders.desktop"

@@ -6,7 +6,8 @@ use crate::exec;
 use crate::store::Store;
 
 /// A toplevel as niri reports it. `tile` is its rectangle in the
-/// workspace's view (x, y, width, height), when it is on screen.
+/// workspace's view (x, y, width, height); niri only gives it for floating
+/// windows, so a tiled one keeps its column and its size instead.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Window {
     pub id: u64,
@@ -14,14 +15,22 @@ pub struct Window {
     pub app_id: String,
     pub workspace: Option<u64>,
     pub focused: bool,
+    pub floating: bool,
     pub tile: Option<[f64; 4]>,
+    pub column: Option<u64>,
+    pub size: Option<[f64; 2]>,
 }
+
+/// Room niri leaves between columns, near enough to guess where they are.
+const GAP: f64 = 16.0;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Workspace {
     pub id: u64,
+    pub idx: u64,
     pub output: String,
     pub active: bool,
+    pub urgent: bool,
 }
 
 /// niri's windows and workspaces, kept current from its event stream. Only
@@ -43,23 +52,37 @@ fn tile(layout: &Value) -> Option<[f64; 4]> {
     ])
 }
 
+fn place(w: &mut Window, layout: &Value) {
+    w.tile = tile(layout);
+    w.column = layout["pos_in_scrolling_layout"].as_array().and_then(|p| p.first()?.as_u64());
+    w.size = layout["tile_size"]
+        .as_array()
+        .and_then(|s| Some([s.first()?.as_f64()?, s.get(1)?.as_f64()?]));
+}
+
 fn window(v: &Value) -> Option<Window> {
-    let tile = tile(&v["layout"]);
-    Some(Window {
+    let mut w = Window {
         id: v["id"].as_u64()?,
         title: v["title"].as_str().unwrap_or("").to_owned(),
         app_id: v["app_id"].as_str().unwrap_or("").to_owned(),
         workspace: v["workspace_id"].as_u64(),
         focused: v["is_focused"].as_bool().unwrap_or(false),
-        tile,
-    })
+        floating: v["is_floating"].as_bool().unwrap_or(false),
+        tile: None,
+        column: None,
+        size: None,
+    };
+    place(&mut w, &v["layout"]);
+    Some(w)
 }
 
 fn workspace(v: &Value) -> Option<Workspace> {
     Some(Workspace {
         id: v["id"].as_u64()?,
+        idx: v["idx"].as_u64().unwrap_or(0),
         output: v["output"].as_str().unwrap_or("").to_owned(),
         active: v["is_active"].as_bool().unwrap_or(false),
+        urgent: v["is_urgent"].as_bool().unwrap_or(false),
     })
 }
 
@@ -115,7 +138,7 @@ fn apply(windows: &Store<Vec<Window>>, workspaces: &Store<Vec<Workspace>>, line:
                         continue;
                     };
                     if let Some(w) = list.iter_mut().find(|w| w.id == id) {
-                        w.tile = tile(layout);
+                        place(w, layout);
                     }
                 }
             });
@@ -125,6 +148,16 @@ fn apply(windows: &Store<Vec<Window>>, workspaces: &Store<Vec<Workspace>>, line:
                 .as_array()
                 .map(|l| l.iter().filter_map(workspace).collect());
             workspaces.set(list.unwrap_or_default());
+        }
+        "WorkspaceUrgencyChanged" => {
+            let (Some(id), urgent) = (body["id"].as_u64(), body["urgent"].as_bool().unwrap_or(false)) else {
+                return;
+            };
+            workspaces.update(|list| {
+                if let Some(w) = list.iter_mut().find(|w| w.id == id) {
+                    w.urgent = urgent;
+                }
+            });
         }
         "WorkspaceActivated" => {
             let Some(id) = body["id"].as_u64() else {
@@ -171,15 +204,43 @@ impl Niri {
             .filter(|ws| ws.active && (output.is_empty() || ws.output == output))
             .map(|ws| ws.id)
             .collect();
-        self.windows.get().iter().any(|win| {
-            win.workspace.is_some_and(|id| active.contains(&id))
-                && win.tile.is_some_and(|t| {
-                    t[0] < rect[0] + rect[2]
-                        && t[0] + t[2] > rect[0]
-                        && t[1] < rect[1] + rect[3]
-                        && t[1] + t[3] > rect[1]
-                })
-        })
+        let overlaps = |t: [f64; 4]| {
+            t[0] < rect[0] + rect[2] && t[0] + t[2] > rect[0] && t[1] < rect[1] + rect[3] && t[1] + t[3] > rect[1]
+        };
+        // tiled windows come without a position: their columns are laid out
+        // from the left, each as wide as its widest window and as tall as
+        // its windows stacked, which is where niri puts them unscrolled
+        let mut columns: std::collections::BTreeMap<(u64, u64), (f64, f64)> = Default::default();
+        for win in self.windows.get().iter() {
+            let Some(ws) = win.workspace.filter(|id| active.contains(id)) else { continue };
+            if let Some(t) = win.tile {
+                if overlaps(t) {
+                    return true;
+                }
+                continue;
+            }
+            if win.floating {
+                continue;
+            }
+            if let (Some(column), Some([w, h])) = (win.column, win.size) {
+                let slot = columns.entry((ws, column)).or_insert((0.0, GAP));
+                slot.0 = slot.0.max(w);
+                slot.1 += h + GAP;
+            }
+        }
+        let mut x = GAP;
+        let mut last_ws = None;
+        for ((ws, _), (w, h)) in columns {
+            if last_ws != Some(ws) {
+                x = GAP;
+                last_ws = Some(ws);
+            }
+            if overlaps([x, 0.0, w, h]) {
+                return true;
+            }
+            x += w + GAP;
+        }
+        false
     }
 
     fn new() -> Rc<Self> {
@@ -200,6 +261,23 @@ impl Niri {
         exec::spawn(
             "niri",
             &["msg", "action", "focus-window", "--id", &id.to_string()],
+        );
+    }
+
+    /// The workspace with this id, on whatever output it is.
+    pub fn focus_workspace(&self, id: u64) {
+        let Some((idx, output)) = self.workspaces.get().iter().find(|w| w.id == id).map(|w| (w.idx, w.output.clone())) else {
+            return;
+        };
+        // an index means a workspace on the focused output, so that output first
+        let script = "[ -n \"$2\" ] && niri msg action focus-monitor \"$2\"; exec niri msg action focus-workspace \"$1\"";
+        exec::spawn("sh", &["-c", script, "sh", &idx.to_string(), &output]);
+    }
+
+    pub fn step_workspace(&self, down: bool) {
+        exec::spawn(
+            "niri",
+            &["msg", "action", if down { "focus-workspace-down" } else { "focus-workspace-up" }],
         );
     }
 

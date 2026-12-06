@@ -3822,3 +3822,266 @@ menubutton.files-fab > button .icon {
 .files-dialog checkbutton check {
   border-radius: 6px;
 }
+
+/* ── the bar ──────────────────────────────────────────────────────────────
+   One tonal column; the look the settings change comes from bar/look.rs. */
+
+window.octopus-bar {
+  background: transparent;
+}
+
+window.octopus-bar .bar-body {
+  background: @surface_container;
+  border-radius: 18px;
+  padding: 8px 0;
+}
+
+window.octopus-bar .bar-zone {
+  padding: 2px 0;
+}
+
+window.octopus-bar label.bar-icon {
+  font-family: "Material Symbols Rounded";
+  font-size: 16px;
+  color: @on_surface;
+}
+
+window.octopus-bar .bar-value {
+  font-size: 10px;
+  font-weight: 600;
+  color: @on_surface_variant;
+}
+
+window.octopus-bar .bar-module {
+  border-radius: 12px;
+  padding: 6px 0;
+  transition: background 180ms ease, color 180ms ease;
+}
+
+window.octopus-bar .bar-module.shaped {
+  padding: 0;
+  background: none;
+}
+
+window.octopus-bar.no-anim * {
+  transition: none;
+  animation: none;
+}
+
+window.octopus-bar .bar-module.bg-tonal { background: @secondary_container; }
+window.octopus-bar .bar-module.bg-primary { background: @primary_container; }
+window.octopus-bar .bar-module.bg-surface { background: @surface_container_highest; }
+window.octopus-bar .bar-module.bg-tonal label { color: @on_secondary_container; }
+window.octopus-bar .bar-module.bg-primary label { color: @on_primary_container; }
+window.octopus-bar .bar-module.shape-round { border-radius: 999px; }
+window.octopus-bar .bar-module.shape-square { border-radius: 4px; }
+
+window.octopus-bar shape.bar-shape.bg-tonal { color: @secondary_container; }
+window.octopus-bar shape.bar-shape.bg-primary { color: @primary_container; }
+window.octopus-bar shape.bar-shape.bg-surface { color: @surface_container_highest; }
+window.octopus-bar shape.bar-shape.bg-tonal label { color: @on_secondary_container; }
+window.octopus-bar shape.bar-shape.bg-primary label { color: @on_primary_container; }
+
+/* buttons inside a module: the control group */
+
+window.octopus-bar .bar-button {
+  padding: 6px 0;
+  margin: 0 6px;
+  border-radius: 12px;
+  transition: background 180ms ease;
+}
+
+window.octopus-bar .bar-chip {
+  background: @secondary_container;
+  color: @on_secondary_container;
+}
+
+window.octopus-bar .bar-danger {
+  color: @error;
+}
+
+window.octopus-bar .bm-controls {
+  padding: 0;
+}
+
+/* the logo */
+
+window.octopus-bar .bar-nerd {
+  font-family: "Symbols Nerd Font Mono", "JetBrainsMono Nerd Font Mono", "JetBrainsMono Nerd Font";
+  font-size: 34px;
+  color: @primary;
+}
+
+window.octopus-bar label.bar-symbol {
+  font-size: 24px;
+  color: @primary;
+}
+
+window.octopus-bar .bm-logo {
+  padding: 2px 0 6px;
+}
+
+/* workspaces: dots, the active one stretched into a pill */
+
+window.octopus-bar .bm-workspaces {
+  padding: 2px 0;
+}
+
+window.octopus-bar .bm-workspaces:hover {
+  background: none;
+}
+
+window.octopus-bar .bar-workspaces .ws {
+  min-width: 10px;
+  min-height: 9px;
+  margin: 3px 0;
+  border-radius: 999px;
+  background: @outline_variant;
+  transition: min-height 260ms cubic-bezier(0.2, 0, 0, 1), background 260ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+window.octopus-bar .bar-workspaces .ws:hover {
+  background: @outline;
+}
+
+window.octopus-bar .bar-workspaces .ws.active {
+  min-height: 24px;
+  background: @primary;
+}
+
+window.octopus-bar .bar-workspaces .ws.urgent {
+  background: @error;
+}
+
+window.octopus-bar .ws-pills .ws { min-width: 18px; min-height: 10px; }
+window.octopus-bar .ws-pills .ws.active { min-height: 24px; }
+window.octopus-bar .ws-squares .ws { min-width: 12px; min-height: 12px; border-radius: 4px; }
+window.octopus-bar .ws-squares .ws.active { min-width: 16px; min-height: 16px; }
+window.octopus-bar .ws-bars .ws { min-width: 4px; min-height: 14px; }
+window.octopus-bar .ws-bars .ws.active { min-height: 30px; }
+
+window.octopus-bar .ws-numbers .ws {
+  min-width: 26px;
+  min-height: 20px;
+  margin: 2px 0;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 600;
+  color: @on_surface_variant;
+}
+
+window.octopus-bar .ws-numbers .ws.active {
+  min-height: 26px;
+  background: @primary_container;
+  color: @on_primary_container;
+}
+
+/* the clock: hours over minutes, on the M3 bun */
+
+window.octopus-bar .bar-clock {
+  padding: 0;
+}
+
+window.octopus-bar .clock-half {
+  font-size: 12px;
+  font-weight: 600;
+  min-width: 32px;
+  color: @on_surface;
+  transition: background 180ms ease, color 180ms ease;
+}
+
+window.octopus-bar .bm-clock.bun {
+  background: none;
+  padding: 0;
+}
+
+window.octopus-bar .bun .clock-half {
+  background: @primary_container;
+  color: @on_primary_container;
+  border-radius: 12px;
+  padding: 4px 0;
+}
+
+window.octopus-bar .bun .clock-half:first-child {
+  border-radius: 12px 12px 10px 10px;
+  margin-bottom: 1px;
+}
+
+window.octopus-bar .bun:hover .clock-half {
+  background: @primary;
+  color: @on_primary;
+}
+
+window.octopus-bar .clock-day {
+  margin-top: 2px;
+}
+
+/* the battery: a pill that fills from the bottom */
+
+window.octopus-bar .bm-battery:hover {
+  background: none;
+}
+
+window.octopus-bar .bar-battery-trough {
+  border-radius: 6px;
+  background: @surface_container_highest;
+}
+
+window.octopus-bar .bar-battery-fill {
+  border-radius: 6px;
+  background: @primary;
+}
+
+window.octopus-bar .bar-battery.charging .bar-battery-fill { background: @tertiary; }
+window.octopus-bar .bar-battery.low .bar-battery-fill { background: @error; }
+
+window.octopus-bar label.bar-battery-bolt {
+  font-size: 13px;
+  color: @surface_bright;
+}
+
+/* states */
+
+window.octopus-bar .bar-meter.critical label,
+window.octopus-bar .muted label.bar-icon {
+  color: @error;
+}
+
+window.octopus-bar .activated label.bar-icon {
+  color: @primary;
+}
+
+window.octopus-bar .bar-tray {
+  padding: 6px 0;
+}
+
+/* ── the dock, after macOS ─────────────────────────────────────────────── */
+
+@keyframes dock-hop {
+  0% { transform: translateY(0); }
+  30% { transform: translateY(-14px); }
+  55% { transform: translateY(0); }
+  72% { transform: translateY(-5px); }
+  100% { transform: translateY(0); }
+}
+
+.dock-item.bouncing {
+  animation: dock-hop 900ms cubic-bezier(0.3, 0, 0.3, 1) infinite;
+}
+
+.dock-item.dragging {
+  opacity: 0.25;
+}
+
+.dock-item.recent picture {
+  opacity: 0.85;
+}
+
+.dock-capsule.receiving {
+  box-shadow: inset 0 0 0 2px alpha(@primary, 0.5);
+}
+
+.dock-trash.receiving {
+  background: alpha(@error, 0.18);
+}

@@ -9,12 +9,10 @@ octopus changes: `pkgver` comes from the commits.
 |---|---|
 | `/usr/bin/octopus` | the companion |
 | `/usr/bin/octopus-theme` | runs `~/.config/octopus/scripts/theme.sh` (matuwall calls it) |
-| `/usr/lib/octopus/tray-arrow.so` | waybar's tray button |
 | `/usr/share/octopus/` | scripts, matugen templates, assets, the default `octopus.toml` and `niri.kdl` |
 | `/usr/share/applications/` | octopus files and reminders |
 
-`octopus setup` copies `/usr/share/octopus` into `~/.config/octopus` and links
-`~/.config/waybar` to it. on every start after an update, octopus copies the
+`octopus setup` copies `/usr/share/octopus` into `~/.config/octopus`. on every start after an update, octopus copies the
 managed files again (scripts, templates, assets, styles); `octopus.toml` and
 `niri.kdl` are copied only once, then they're the user's. a clone of the repo
 in `~/.config/octopus` is never touched.
