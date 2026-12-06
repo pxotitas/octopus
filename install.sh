@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Octopus lives in ~/.config/octopus: clone it there and run this. It builds
-# the companion and links Waybar and the theme hook. Anything it would
+# the companion (the bar included) and links the theme hook. Anything it would
 # replace is moved aside with a timestamp first.
 set -euo pipefail
 
@@ -58,14 +58,7 @@ cargo build --release --manifest-path "$repo/companion/Cargo.toml"
 mkdir -p "$bin"
 install -m 755 "$CARGO_TARGET_DIR/release/octopus" "$bin/octopus"
 
-echo ":: building the tray button"
-cache=${XDG_CACHE_HOME:-$HOME/.cache}/octopus
-mkdir -p "$cache"
-gcc -shared -fPIC -O2 -o "$cache/tray-arrow.so" "$repo/waybar/tray-arrow.c" \
-  $(pkg-config --cflags --libs gtk+-3.0) -lm || echo "  skipped: needs gcc and gtk3"
-
 echo ":: linking"
-link "$repo/waybar" "$config/waybar"
 link "$repo/scripts/theme.sh" "$bin/octopus-theme"
 
 apps=${XDG_DATA_HOME:-$HOME/.local/share}/applications
@@ -116,4 +109,6 @@ Done. Add this line to the end of ~/.config/niri/config.kdl:
   include "~/.config/octopus/niri.kdl"
 
 and remove the old shell's spawn-at-startup lines and any binds it repeats.
+The bar is drawn by octopus itself: if waybar still starts from your own
+niri config, take that line out.
 MSG

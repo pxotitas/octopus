@@ -9,6 +9,7 @@ const BUILTIN: &str = include_str!("../style/octopus.css");
 
 thread_local! {
     static MONITORS: RefCell<Vec<gio::FileMonitor>> = const { RefCell::new(Vec::new()) };
+    static LISTENERS: RefCell<Vec<Box<dyn Fn() -> bool>>> = const { RefCell::new(Vec::new()) };
 }
 
 /// Colors come from matugen (`colors.css`); the stylesheet is built in, and a
@@ -16,6 +17,7 @@ thread_local! {
 pub fn install() {
     let provider = gtk::CssProvider::new();
     load(&provider);
+    crate::bar::art::logos();
     if let Some(display) = gdk::Display::default() {
         gtk::style_context_add_provider_for_display(
             &display,
@@ -26,7 +28,12 @@ pub fn install() {
 
     let reload = exec::debounce(120, {
         let provider = provider.clone();
-        move || load(&provider)
+        move || {
+            load(&provider);
+            if crate::bar::art::logos() {
+                LISTENERS.with(|l| l.borrow_mut().retain(|f| f()));
+            }
+        }
     });
     let reload = std::rc::Rc::new(reload);
     for name in ["colors.css", "style.css"] {
@@ -39,6 +46,20 @@ pub fn install() {
             MONITORS.with(|monitors| monitors.borrow_mut().push(monitor));
         }
     }
+}
+
+/// Runs `f` when the palette's pictures were written again, while `owner` lives.
+pub fn on_pictures(owner: &impl IsA<gtk::Widget>, f: impl Fn() + 'static) {
+    let owner = owner.upcast_ref::<gtk::Widget>().downgrade();
+    LISTENERS.with(|l| {
+        l.borrow_mut().push(Box::new(move || {
+            if owner.upgrade().is_none() {
+                return false;
+            }
+            f();
+            true
+        }))
+    });
 }
 
 fn load(provider: &gtk::CssProvider) {

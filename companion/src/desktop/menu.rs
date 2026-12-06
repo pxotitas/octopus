@@ -19,7 +19,10 @@ pub fn open(parent: &impl IsA<gtk::Widget>, x: f64, y: f64, rows: Vec<Row>, on_c
     let popover = gtk::Popover::new();
     popover.add_css_class("desktop-menu");
     popover.set_has_arrow(false);
-    popover.set_position(gtk::PositionType::Bottom);
+    // near the bottom it opens upwards: the dock sits there, on a layer
+    // above the desktop, and would cover the last rows
+    let low = y > parent.as_ref().height() as f64 - 280.0;
+    popover.set_position(if low { gtk::PositionType::Top } else { gtk::PositionType::Bottom });
     popover.set_pointing_to(Some(&gtk::gdk::Rectangle::new(x as i32, y as i32, 1, 1)));
 
     let column = gtk::Box::new(gtk::Orientation::Vertical, 2);

@@ -15,7 +15,7 @@ const DATA: &str = match option_env!("OCTOPUS_DATA_DIR") {
 };
 
 /// Replaced on every update: nobody edits these.
-const MANAGED: &[&str] = &["scripts", "matugen", "assets", "rofi/config.rasi", "waybar/style.css", "cava.conf"];
+const MANAGED: &[&str] = &["scripts", "matugen", "assets", "rofi/config.rasi", "cava.conf"];
 /// Copied once; from then on they're yours.
 const SEEDED: &[&str] = &["octopus.toml", "niri.kdl"];
 const STAMP: &str = ".octopus-version";
@@ -78,24 +78,6 @@ pub fn sync() -> Result<bool, String> {
     Ok(true)
 }
 
-/// Waybar reads its config from ~/.config/waybar, which becomes a link to
-/// octopus' own; a waybar config already there is moved aside first.
-fn link_waybar(dir: &Path) -> Result<(), String> {
-    let target = dir.join("waybar");
-    let path = glib::user_config_dir().join("waybar");
-    if std::fs::read_link(&path).is_ok_and(|t| t == target) {
-        return Ok(());
-    }
-    if path.exists() || path.is_symlink() {
-        let aside = path.with_file_name(format!("waybar.bak-{}", glib::DateTime::now_local().map(|d| d.to_unix()).unwrap_or(0)));
-        std::fs::rename(&path, &aside).map_err(|e| format!("waybar: {e}"))?;
-        println!("  moved aside: {}", aside.display());
-    }
-    std::os::unix::fs::symlink(&target, &path).map_err(|e| format!("waybar: {e}"))?;
-    println!("  linked: {}", path.display());
-    Ok(())
-}
-
 /// `octopus setup`: once after installing the package.
 pub fn run() -> glib::ExitCode {
     let dir = exec::config_dir();
@@ -115,10 +97,6 @@ pub fn run() -> glib::ExitCode {
             eprintln!("octopus: couldn't copy the files: {err}");
             return glib::ExitCode::FAILURE;
         }
-    }
-    if let Err(err) = link_waybar(&dir) {
-        eprintln!("octopus: {err}");
-        return glib::ExitCode::FAILURE;
     }
     if !dir.join("colors.css").exists() {
         println!("  the colors come with the first wallpaper you pick (Mod+Shift+W)");

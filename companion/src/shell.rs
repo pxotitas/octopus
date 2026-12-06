@@ -32,6 +32,7 @@ pub struct Shell {
     _dock: Option<Rc<crate::dock::Dock>>,
     _desktop: Option<Rc<crate::desktop::Desktop>>,
     dash: Rc<Dash>,
+    bar: Rc<crate::bar::Bar>,
 }
 
 impl Shell {
@@ -41,8 +42,6 @@ impl Shell {
         let shared = Rc::new(std::cell::RefCell::new(config.clone()));
         crate::i18n::init(&config.language);
         crate::services::lyrics::set_offset(config.media.lyrics_offset_ms);
-        crate::bar::art::refresh(&config.bar);
-        crate::bar::apply(&config.bar);
         let services = Services::new(&config);
 
         Rc::new_cyclic(|weak: &std::rc::Weak<Shell>| {
@@ -171,10 +170,15 @@ impl Shell {
                 popup.set_side(config.bar.right());
             }
 
-            services
-                .tray
-                .items
-                .subscribe(|_| exec::spawn("pkill", &["-RTMIN+8", "-x", "waybar"]));
+            let run: Rc<dyn Fn(&str)> = {
+                let weak = weak.clone();
+                Rc::new(move |command: &str| {
+                    if let Some(shell) = weak.upgrade() {
+                        shell.handle(command);
+                    }
+                })
+            };
+            let bar = crate::bar::Bar::new(app, &services, &config.bar, run);
 
             let backdrop = popup::backdrop(app, {
                 let weak = weak.clone();
@@ -249,10 +253,10 @@ impl Shell {
                     if !open {
                         crate::memory::release_soon();
                     }
-                    if name == "tray" {
-                        exec::spawn("pkill", &["-RTMIN+8", "-x", "waybar"]);
-                    }
                     if let Some(shell) = weak.upgrade() {
+                        if name == "tray" {
+                            shell.bar.tray_open.set(open);
+                        }
                         shell.sync_backdrop();
                     }
                 });
@@ -281,9 +285,10 @@ impl Shell {
                 crate::dock::Dock::new(
                     app,
                     &config.dock,
-                    Rc::new(move |pinned: Vec<String>| {
+                    Rc::new(move |pinned: Vec<String>, recent: Vec<String>| {
                         let mut config = shared.borrow_mut();
                         config.dock.pinned = pinned;
+                        config.dock.recent = recent;
                         if let Err(err) = config::save(&config) {
                             eprintln!("octopus: cannot save the dock: {err}");
                         }
@@ -321,6 +326,7 @@ impl Shell {
                 _dock: dock,
                 _desktop: desktop,
                 dash: dash.clone(),
+                bar,
             }
         })
     }
@@ -368,26 +374,10 @@ impl Shell {
                 }
                 String::new()
             }
-            ["tray-status"] => {
-                let count = self
-                    .services
-                    .tray
-                    .items
-                    .get()
-                    .iter()
-                    .filter(|i| !i.passive)
-                    .count();
-                if count == 0 {
-                    r#"{"text": ""}"#.to_owned()
-                } else {
-                    let open = self.popups.get("tray").is_some_and(|p| p.is_open());
-                    let glyph = match (open, self.config.borrow().bar.right()) {
-                        (false, _) => "keyboard_arrow_down",
-                        (true, false) => "keyboard_arrow_right",
-                        (true, true) => "keyboard_arrow_left",
-                    };
-                    serde_json::json!({"text": glyph, "tooltip": crate::i18n::tf("{} na bandeja", count)}).to_string()
-                }
+            ["rofi"] => {
+                self.close_all();
+                exec::spawn(&exec::script("rofi.sh"), &[]);
+                String::new()
             }
             ["open", "weather", rest @ ..] => {
                 self.dash.ask_weather(&rest.join(" "));
@@ -411,7 +401,7 @@ impl Shell {
                 self.toggle(name)
             }
             ["bar-refresh"] => {
-                crate::bar::art::refresh(&self.config.borrow().bar);
+                crate::bar::art::logos();
                 String::new()
             }
             ["lock"] => {
@@ -519,7 +509,12 @@ impl Shell {
                 String::new()
             }
             ["reload"] => {
-                crate::bar::apply(&self.config.borrow().bar);
+                let next = config::load();
+                self.bar.apply(&next.bar);
+                for popup in self.popups.values() {
+                    popup.set_side(next.bar.right());
+                }
+                self.config.borrow_mut().bar = next.bar;
                 String::new()
             }
             _ => format!("unknown command: {command}"),
@@ -546,6 +541,7 @@ impl Shell {
                 let popups: Vec<Rc<Popup>> = self.popups.values().cloned().collect();
                 let current = self.config.clone();
                 let app = self.app.clone();
+                let bar = self.bar.clone();
                 let opened = self.config.borrow().desktop.widgets.clone();
                 let apply: Rc<dyn Fn(config::Config)> = Rc::new(move |mut next: config::Config| {
                     // the desktop places and puts away its widgets by itself;
@@ -553,6 +549,10 @@ impl Shell {
                     if next.desktop.widgets == opened {
                         next.desktop.widgets = current.borrow().desktop.widgets.clone();
                     }
+                    // the settings never change these; the dock keeps them
+                    // current while the window is open
+                    next.dock.pinned = current.borrow().dock.pinned.clone();
+                    next.dock.recent = current.borrow().dock.recent.clone();
                     if let Err(err) = config::save(&next) {
                         eprintln!("octopus: cannot save settings: {err}");
                     }
@@ -562,7 +562,7 @@ impl Shell {
                         return;
                     }
                     crate::services::lyrics::set_offset(next.media.lyrics_offset_ms);
-                    crate::bar::apply(&next.bar);
+                    bar.apply(&next.bar);
                     for popup in &popups {
                         popup.set_side(next.bar.right());
                     }

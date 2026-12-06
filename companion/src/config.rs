@@ -58,6 +58,7 @@ impl Config {
             c.look = Look::default();
             c.media.lyrics_offset_ms = 0;
             c.dock.pinned.clear();
+            c.dock.recent.clear();
             c.reminders = RemindersConfig::default();
         }
         a != b
@@ -112,6 +113,30 @@ pub struct Bar {
     pub modules: BTreeMap<String, Module>,
     /// Modules made in the editor; placed by their id ("user-1"…).
     pub custom: Vec<Custom>,
+    /// "full" takes the whole height; "fit" is an island as tall as its modules.
+    pub length: String,
+    /// Corner radius of the floating column.
+    pub radius: u32,
+    /// Room above the first module and under the last.
+    pub padding: u32,
+    /// A matugen color name for the column, or "transparent".
+    pub background: String,
+    /// 0 (see-through) to 1.
+    pub opacity: f64,
+    pub border: u32,
+    pub border_color: String,
+    pub shadow: bool,
+    pub icon_size: u32,
+    pub font_size: u32,
+    pub font: String,
+    /// Slides away until the pointer touches the screen's edge.
+    pub autohide: bool,
+    /// The pointer turns into the clicking hand over the modules.
+    pub hover: bool,
+    pub tooltips: bool,
+    pub animations: bool,
+    /// The wheel over the workspaces moves between them.
+    pub scroll_workspaces: bool,
 }
 
 /// A module made in the editor: an icon, and optionally a command whose
@@ -129,6 +154,9 @@ pub struct Custom {
     pub interval: u32,
     /// Runs on a click.
     pub click: String,
+    pub right_click: String,
+    pub scroll_up: String,
+    pub scroll_down: String,
 }
 
 impl Default for Custom {
@@ -140,6 +168,9 @@ impl Default for Custom {
             exec: String::new(),
             interval: 30,
             click: String::new(),
+            right_click: String::new(),
+            scroll_up: String::new(),
+            scroll_down: String::new(),
         }
     }
 }
@@ -161,6 +192,22 @@ impl Default for Bar {
             style: "floating".into(),
             modules: BTreeMap::new(),
             custom: Vec::new(),
+            length: "full".into(),
+            radius: 18,
+            padding: 8,
+            background: "surface_container".into(),
+            opacity: 1.0,
+            border: 0,
+            border_color: "outline_variant".into(),
+            shadow: false,
+            icon_size: 16,
+            font_size: 11,
+            font: "Rubik".into(),
+            autohide: false,
+            hover: true,
+            tooltips: true,
+            animations: true,
+            scroll_workspaces: true,
         }
     }
 }
@@ -208,6 +255,11 @@ pub struct Module {
     pub action: String,
     /// The controls' buttons, in order.
     pub items: Vec<String>,
+    /// The glyph's color: "" keeps the module's own, or "primary",
+    /// "secondary", "tertiary", "error", "on_surface", "on_surface_variant".
+    pub color: String,
+    /// How big the module is drawn, 0.7 to 1.5.
+    pub scale: f64,
 }
 
 impl Default for Module {
@@ -219,6 +271,8 @@ impl Default for Module {
             text: false,
             action: String::new(),
             items: Vec::new(),
+            color: String::new(),
+            scale: 1.0,
         }
     }
 }
@@ -331,6 +385,16 @@ pub struct Dock {
     pub size: u32,
     /// Icons swell under the pointer, after Velatura's dock.
     pub magnify: bool,
+    /// "dot" is macOS' one dot under a running app; "dots" is one per window.
+    pub indicator: String,
+    /// An icon hops while its app opens.
+    pub bounce: bool,
+    /// The trash at the end of the dock; files dropped on it go to it.
+    pub trash: bool,
+    /// The last apps closed that aren't pinned, after a divider; 0 hides them.
+    pub recents: u32,
+    /// Apps closed lately, newest first; kept by the dock.
+    pub recent: Vec<String>,
 }
 
 impl Default for Dock {
@@ -341,6 +405,11 @@ impl Default for Dock {
             pinned: Vec::new(),
             size: 44,
             magnify: true,
+            indicator: "dot".into(),
+            bounce: true,
+            trash: true,
+            recents: 3,
+            recent: Vec::new(),
         }
     }
 }

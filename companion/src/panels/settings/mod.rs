@@ -6,6 +6,7 @@
 mod bar_anchor;
 mod bar_catalog;
 mod bar_editor;
+mod bar_look;
 mod bar_maker;
 mod bar_pickers;
 mod bar_presets;
@@ -59,6 +60,7 @@ pub const MAJORS: [Major; 5] = [
             category("editor", "editor", "arraste os módulos, toque num pra mudar como ele é"),
             category("presets", "presets", "barras inteiras pra começar"),
             category("shape", "forma", "largura, estilo e espaçamento"),
+            category("look", "aparência", "cor, transparência, borda, letra e comportamento"),
             category("anchor", "ancoragem", "lado, camada e distância das bordas"),
         ],
     },
@@ -144,6 +146,7 @@ fn build_page(ctx: &Rc<Ctx>, id: &str) -> gtk::Widget {
         "bar/editor" => bar_editor::build(ctx),
         "bar/presets" => bar_presets::build(ctx),
         "bar/shape" => bar_shape::build(ctx),
+        "bar/look" => bar_look::build(ctx),
         "bar/anchor" => bar_anchor::build(ctx),
         "panels/dash" => panels::dash(ctx),
         "panels/control-center" => control_center::build(ctx),

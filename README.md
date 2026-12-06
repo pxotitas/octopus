@@ -18,14 +18,14 @@
   <a href="https://github.com/pxotitas/octopus/stargazers"><img src="https://img.shields.io/github/stars/pxotitas/octopus?label=stars&logo=github&color=yellow&style=flat" alt="github stars"></a>
 </p>
 
-a cozy m3 shell for niri: a minimal vertical bar on waybar, with everything
-bigger (control center, dash, menus, notifications) in a companion written
+a cozy m3 shell for niri: a minimal vertical bar and everything bigger
+(control center, dash, menus, notifications), all in one companion written
 in rust + gtk4.
 
 <img src="https://raw.githubusercontent.com/pxotitas/octopus/eng/screenshots/clips/dash.webp" alt="the dash, with the music and its lyrics" width="100%">
 
-this branch is the shell itself: the companion, the scripts, the waybar and
-the niri config. the docs, screenshots and clips live in branches of their own.
+this branch is the shell itself: the companion, the scripts and the niri
+config. the docs, screenshots and clips live in branches of their own.
 
 | branch | what |
 |---|---|

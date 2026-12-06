@@ -250,6 +250,17 @@ pub fn open(parent: &gtk::Window, ctx: &Rc<Ctx>, id: Option<&str>, zone: usize, 
     click_box.append(&does);
     click_box.append(&click_reveal);
     form.append(&group_of(&[&stacked("touch_app", t("um clique"), "", &click_box)]));
+    let m = maker.clone();
+    let right = entry(&custom.right_click, "pavucontrol", move |text| m.custom.borrow_mut().right_click = text);
+    let m = maker.clone();
+    let up = entry(&custom.scroll_up, "brightnessctl set +5%", move |text| m.custom.borrow_mut().scroll_up = text);
+    let m = maker.clone();
+    let down = entry(&custom.scroll_down, "brightnessctl set 5%-", move |text| m.custom.borrow_mut().scroll_down = text);
+    form.append(&group_of(&[
+        &stacked("right_click", t("clique direito"), t("vazio não faz nada"), &right),
+        &stacked("arrow_upward", t("rodinha pra cima"), "", &up),
+        &stacked("arrow_downward", t("rodinha pra baixo"), "", &down),
+    ]));
 
     // 4. the look
     form.append(&section(t("visual"), 4));

@@ -392,8 +392,20 @@ impl Editor {
                 Opt::Text => acts.push(inline(
                     "pin",
                     t("mostrar o valor"),
-                    t("o número embaixo do ícone"),
+                    if id == "clock" { t("o dia do mês embaixo das horas") } else { t("o número embaixo do ícone") },
                     &switch(m.text, move |on| edit(Box::new(move |m| m.text = on))),
+                )),
+                Opt::Color => look.push(stacked(
+                    "palette",
+                    t("cor do ícone"),
+                    t("padrão segue o estilo do módulo"),
+                    &choices(&modules::COLORS, &m.color, move |v| edit(Box::new(move |m| m.color = v.into()))),
+                )),
+                Opt::Scale => look.push(stacked(
+                    "zoom_in",
+                    t("tamanho"),
+                    t("o módulo inteiro, maior ou menor"),
+                    &slider(0.7, 1.5, 0.05, m.scale, |v| format!("{:.0}%", v * 100.0), move |v| edit(Box::new(move |m| m.scale = v))),
                 )),
                 Opt::Items(options) => {
                     let list = gtk::Box::new(gtk::Orientation::Vertical, 2);

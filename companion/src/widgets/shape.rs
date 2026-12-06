@@ -132,23 +132,6 @@ impl Kind {
     }
 }
 
-/// The outline as SVG path data in a `size`×`size` box, for files other
-/// programs draw (Waybar's module backgrounds).
-pub fn svg_path(kind: Kind, size: f64) -> String {
-    let (lobes, depth, profile) = kind.params();
-    let (c, radius) = (size / 2.0, size / 2.0);
-    const STEPS: usize = 180;
-    let mut d = String::new();
-    for i in 0..STEPS {
-        let t = i as f64 / STEPS as f64 * std::f64::consts::TAU;
-        let r = radius * (1.0 + depth * profile.at(lobes * t)) / (1.0 + depth);
-        let (x, y) = (c + r * (t - std::f64::consts::FRAC_PI_2).cos(), c + r * (t - std::f64::consts::FRAC_PI_2).sin());
-        d.push_str(&format!("{}{x:.2},{y:.2} ", if i == 0 { "M" } else { "L" }));
-    }
-    d.push('Z');
-    d
-}
-
 mod imp {
     use super::*;
 
@@ -199,6 +182,10 @@ mod imp {
 
         fn size_allocate(&self, width: i32, height: i32, baseline: i32) {
             if let Some(child) = self.obj().first_child() {
+                // gtk wants a widget measured before it's allocated; the
+                // answer is ignored, the shape's own size wins
+                let _ = child.measure(gtk::Orientation::Horizontal, -1);
+                let _ = child.measure(gtk::Orientation::Vertical, width);
                 child.allocate(width, height, baseline, None);
             }
         }

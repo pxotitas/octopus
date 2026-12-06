@@ -142,6 +142,22 @@ pub fn dock(ctx: &Rc<Ctx>) -> gtk::Widget {
             &mode,
         ),
     ]));
-    column.append(&hint(t("clique direito num ícone da dock pra fixar ou desafixar")));
+    let dock = ctx.get().dock.clone();
+    let c = ctx.clone();
+    let indicator = choices(&[("dot", "um ponto"), ("dots", "um por janela")], &dock.indicator, move |v| c.edit(|cfg| cfg.dock.indicator = v.into()));
+    let c = ctx.clone();
+    let bounce = switch(dock.bounce, move |on| c.edit(|cfg| cfg.dock.bounce = on));
+    let c = ctx.clone();
+    let trash = switch(dock.trash, move |on| c.edit(|cfg| cfg.dock.trash = on));
+    let c = ctx.clone();
+    let recents = slider(0.0, 6.0, 1.0, dock.recents as f64, |v| if v < 0.5 { t("nenhum").to_owned() } else { format!("{v:.0}") }, move |v| c.edit(|cfg| cfg.dock.recents = v as u32));
+    column.append(&label(t("como no macos")));
+    column.append(&group(&[
+        &stacked("more_horiz", t("indicador"), t("embaixo dos apps abertos"), &indicator),
+        &inline("animation", t("pular ao abrir"), t("o ícone pula até a janela aparecer"), &bounce),
+        &inline("delete", t("lixeira"), t("no fim da dock; solte arquivos nela pra apagar"), &trash),
+        &stacked("history", t("apps recentes"), t("os últimos fechados, depois de um divisor"), &recents),
+    ]));
+    column.append(&hint(t("arraste um ícone pra mudar a ordem; arraste pra fora (ou pra lixeira) pra tirar; solte um .desktop pra fixar")));
     scroll(&column).upcast()
 }
