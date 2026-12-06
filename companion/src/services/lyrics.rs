@@ -24,10 +24,10 @@ pub struct Lyrics {
 
 /// lrclib.net through the lyrics script, which caches every answer.
 pub async fn fetch(track: &Track) -> Option<Lyrics> {
-    let script = exec::script("lyrics.py");
+    let script = exec::script("lyrics.lua");
     let length = format!("{}", track.length.round());
     let out = exec::output(
-        "python3",
+        "lua",
         &[&script, &track.artist, &track.title, &track.album, &length],
     )
     .await?;

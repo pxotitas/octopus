@@ -181,8 +181,8 @@ impl Emoji {
             let text = match std::fs::read_to_string(&cache) {
                 Ok(text) if !text.is_empty() => text,
                 _ => {
-                    let script = exec::script("emoji.py");
-                    let text = exec::output("python3", &[&script, language, "--tsv"])
+                    let script = exec::script("emoji.lua");
+                    let text = exec::output("lua", &[&script, language, "--tsv"])
                         .await
                         .unwrap_or_default();
                     let _ = std::fs::create_dir_all(exec::cache_dir());

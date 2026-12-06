@@ -1,4 +1,4 @@
-//! The weather from scripts/weather.py (Open-Meteo), refreshed every so often.
+//! The weather from scripts/weather.lua (Open-Meteo), refreshed every so often.
 
 use std::rc::Rc;
 use std::time::Duration;
@@ -125,12 +125,12 @@ impl Weather {
                 let store = store.clone();
                 let place = place.clone();
                 glib::spawn_future_local(async move {
-                    let script = exec::script("weather.py");
+                    let script = exec::script("weather.lua");
                     let mut args = vec![script.as_str(), place.as_str()];
                     if fahrenheit {
                         args.push("--fahrenheit");
                     }
-                    let Some(out) = exec::output("python3", &args).await else {
+                    let Some(out) = exec::output("lua", &args).await else {
                         return;
                     };
                     let available = serde_json::from_str::<Answer>(&out).is_ok_and(|a| a.available);
