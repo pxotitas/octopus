@@ -58,6 +58,10 @@ mod imp {
             };
             let p = self.progress.get() as f32;
             if p <= 0.001 {
+                // with nothing at all to draw gtk keeps the last frame on
+                // screen, which left a surface that stays mapped (the dock)
+                // stuck half-faded; one unseen pixel makes it draw the empty frame
+                snapshot.append_color(&gtk::gdk::RGBA::new(0.0, 0.0, 0.0, 0.004), &graphene::Rect::new(0.0, 0.0, 1.0, 1.0));
                 return;
             }
             if p >= 0.999 {

@@ -17,6 +17,8 @@ mod imp {
         pub size: Cell<i32>,
         pub no_seconds: Cell<bool>,
         pub timer: RefCell<Option<glib::SourceId>>,
+        /// The cookie and the hour dots never move: drawn once, then a picture.
+        pub face: crate::widgets::baked::Baked,
     }
 
     #[glib::object_subclass]
@@ -56,19 +58,27 @@ mod imp {
                 return;
             }
             let ink = widget.color();
-            let face = super::with_alpha(&ink, 0.16);
             let (c, r) = (side / 2.0, side / 2.0);
             let now = chrono::Local::now();
 
-            snapshot.append_fill(&shape::path(Kind::Cookie12, side, side, 0.0), gsk::FillRule::Winding, &face);
-
-            let dots = gsk::PathBuilder::new();
-            for i in 0..12 {
-                let a = i as f32 / 12.0 * TAU - FRAC_PI_2;
-                let dot = if i % 3 == 0 { 2.6 } else { 1.6 };
-                dots.add_circle(&point(c, a, r * 0.64), dot * side / 120.0);
-            }
-            snapshot.append_fill(&dots.to_path(), gsk::FillRule::Winding, &super::with_alpha(&ink, 0.55));
+            let key = {
+                use std::hash::{Hash, Hasher};
+                let mut h = std::collections::hash_map::DefaultHasher::new();
+                (widget.width(), widget.height(), widget.scale_factor()).hash(&mut h);
+                [ink.red(), ink.green(), ink.blue(), ink.alpha()].map(f32::to_bits).hash(&mut h);
+                h.finish()
+            };
+            self.face.snapshot(&*widget, snapshot, key, |snapshot| {
+                let face = super::with_alpha(&ink, 0.16);
+                snapshot.append_fill(&shape::path(Kind::Cookie12, side, side, 0.0), gsk::FillRule::Winding, &face);
+                let dots = gsk::PathBuilder::new();
+                for i in 0..12 {
+                    let a = i as f32 / 12.0 * TAU - FRAC_PI_2;
+                    let dot = if i % 3 == 0 { 2.6 } else { 1.6 };
+                    dots.add_circle(&point(c, a, r * 0.64), dot * side / 120.0);
+                }
+                snapshot.append_fill(&dots.to_path(), gsk::FillRule::Winding, &super::with_alpha(&ink, 0.55));
+            });
 
             let second = now.second() as f32 + now.nanosecond() as f32 / 1e9;
             if !self.no_seconds.get() {
@@ -149,6 +159,10 @@ impl Clock {
 
     pub fn set_seconds(&self, on: bool) {
         self.imp().no_seconds.set(!on);
+        if self.is_mapped() {
+            self.stop();
+            self.start();
+        }
         self.queue_draw();
     }
 
@@ -157,14 +171,16 @@ impl Clock {
         self.queue_resize();
     }
 
-    /// Redraws about 4 times a second, only while on screen.
+    /// Redraws about 4 times a second with the seconds, every 10 without
+    /// them (the minute hand moves a degree a minute), only while on screen.
     fn start(&self) {
         let imp = self.imp();
         if imp.timer.borrow().is_some() {
             return;
         }
+        let every = if imp.no_seconds.get() { 10_000 } else { 250 };
         let weak = self.downgrade();
-        let id = glib::timeout_add_local(std::time::Duration::from_millis(250), move || {
+        let id = glib::timeout_add_local(std::time::Duration::from_millis(every), move || {
             match weak.upgrade() {
                 Some(clock) => {
                     clock.queue_draw();

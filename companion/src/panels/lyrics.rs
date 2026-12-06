@@ -67,15 +67,29 @@ impl LyricsView {
                 v.load(track.as_ref());
             }
         });
-        let weak = Rc::downgrade(&view);
-        glib::timeout_add_local(std::time::Duration::from_millis(100), move || {
-            let Some(v) = weak.upgrade() else {
-                return glib::ControlFlow::Break;
-            };
-            if v.active.get() && v.root.is_mapped() {
-                v.follow(v.media.now());
+        // follows the song ten times a second, but only while the lyrics are
+        // on screen: closed, nothing wakes up
+        let timer: Rc<Cell<Option<glib::SourceId>>> = Rc::default();
+        let (weak, slot) = (Rc::downgrade(&view), timer.clone());
+        view.root.connect_map(move |_| {
+            let weak = weak.clone();
+            let id = glib::timeout_add_local(std::time::Duration::from_millis(100), move || {
+                let Some(v) = weak.upgrade() else {
+                    return glib::ControlFlow::Break;
+                };
+                if v.active.get() {
+                    v.follow(v.media.now());
+                }
+                glib::ControlFlow::Continue
+            });
+            if let Some(old) = slot.replace(Some(id)) {
+                old.remove();
             }
-            glib::ControlFlow::Continue
+        });
+        view.root.connect_unmap(move |_| {
+            if let Some(id) = timer.take() {
+                id.remove();
+            }
         });
         view
     }
