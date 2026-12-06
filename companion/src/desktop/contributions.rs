@@ -174,6 +174,9 @@ impl Grid {
 
     fn day_at(&self, x: f32, y: f32) -> Option<Day> {
         let weeks = self.imp().weeks.borrow();
+        if weeks.is_empty() {
+            return None;
+        }
         let (w, h) = (self.width() as f32, self.height() as f32);
         let (pitch, count) = fit(w, h, weeks.len());
         let left = w - count as f32 * pitch;
