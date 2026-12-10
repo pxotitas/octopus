@@ -32,7 +32,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..600,0..1,0&display=block" rel="stylesheet">
-  <link rel="stylesheet" href="../style.css?v=74fde18b">
+  <link rel="stylesheet" href="../style.css?v=7c49fc4a">
 </head>
 <body>
 <header class="top">
@@ -62,8 +62,10 @@
   <article class="doc">
     <h1>when something breaks</h1>
     <p><strong>panels don't open / <code>octopus: … is the daemon running?</code></strong><br>the daemon died. running <code>GSK_RENDERER=gl octopus &amp;</code> in a terminal shows the error.</p>
-<p><strong>the bar is gone or looks wrong</strong><br><code>octopus reload</code> writes its config again. if waybar died: <code>waybar &amp;</code>.<br>css errors show up when you run <code>waybar</code> in a terminal.</p>
-<p><strong>the tray arrow doesn't show</strong><br><code>~/.cache/octopus/tray-arrow.so</code> is missing. run <code>install.sh</code> again<br>(it needs <code>gcc</code> and <code>gtk3</code>). without it the bar uses the text button.</p>
+<p><strong>the bar is gone or looks wrong</strong><br>the bar is part of the daemon: <code>octopus reload</code> reads its settings again, and<br><code>octopus restart</code> starts the whole daemon over. if waybar still starts from<br>your own niri config, take that line out.</p>
+<p><strong>a tray icon is missing</strong><br>some apps register before their icon is ready; octopus asks again a few<br>times over three seconds. if one still shows the generic icon, the app has<br>no icon in your theme: run it from a terminal to see what it asks for.</p>
+<p><strong>holding the volume or brightness key</strong><br>the keys repeat at most ten times a second (<code>cooldown-ms</code> in <code>niri.kdl</code>),<br>however fast the keyboard repeats; mute and play don't repeat at all.</p>
+<p><strong>the daemon uses more memory after a while</strong><br>panels closed for 45 seconds give their surface back, so opening many of them<br>doesn't add up. the control center and the dash stay ready on purpose.</p>
 <p><strong>stuck on the lock screen</strong><br>Ctrl+Alt+F2, log in, and <code>pkill -x octopus</code>. niri stays locked until a new<br>lock unlocks it: <code>niri msg action spawn -- octopus</code> and then <code>octopus lock</code><br>again, or log out.</p>
 <p><strong>colors don't change</strong><br>check that matuwall has <code>on_apply = [&quot;octopus-theme {path}&quot;]</code> and that<br><code>~/.local/bin/octopus-theme</code> exists.</p>
 <p><strong>recompile</strong></p>

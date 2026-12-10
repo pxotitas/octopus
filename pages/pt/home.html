@@ -5,8 +5,8 @@
   <span class="drift three shape-badge" data-shape="clover4" aria-hidden="true"></span>
   <div class="hero-text">
     <h1 class="intro" style="--d: 0">octopus</h1>
-    <p class="intro" style="--d: 1">um shell <strong>material 3</strong> cozy pro <strong>niri</strong>. uma barra vertical minimalista na waybar,
-    e tudo que é maior num companion em rust + gtk4: dash, central de controle, widgets na área de trabalho, um gerenciador de arquivos e lembretes, tudo nas cores do seu wallpaper.</p>
+    <p class="intro" style="--d: 1">um shell <strong>material 3</strong> cozy pro <strong>niri</strong>. uma barra vertical minimalista,
+    e tudo que é maior, tudo num companion em rust + gtk4: dash, central de controle, widgets na área de trabalho, um gerenciador de arquivos e lembretes, tudo nas cores do seu wallpaper.</p>
     <div class="actions intro" style="--d: 2">
       <a class="button filled" href="#instalar"><span class="symbol">download</span>instalar</a>
       <a class="button tonal" href="docs/"><span class="symbol">menu_book</span>ler as docs</a>
@@ -14,7 +14,7 @@
     </div>
     <div class="tags intro" style="--d: 3">
       <span class="chip"><span class="symbol">memory</span>rust + gtk4</span>
-      <span class="chip"><span class="symbol">view_sidebar</span>waybar</span>
+      <span class="chip"><span class="symbol">view_sidebar</span>barra própria</span>
       <span class="chip"><span class="symbol">palette</span>matugen</span>
       <span class="chip"><span class="symbol">grid_view</span>niri</span>
     </div>
@@ -53,7 +53,7 @@
   <div class="news-head">
     <span class="new-chip"><span class="symbol">fiber_new</span>novo</span>
     <h2>novidades no octopus</h2>
-    <p class="lead">um gerenciador de arquivos próprio, lembretes que você digita no spotlight, e um shell que sai da frente.</p>
+    <p class="lead">uma barra que vira ilhas, todas as opções do awww pro wallpaper, e um shell que continua leve por mais tempo que fique ligado.</p>
   </div>
   <div class="bento" data-stagger>
     <a class="tile big" href="features/#files">
@@ -64,20 +64,20 @@
         <p>um gerenciador de arquivos inspirado no finder: ícones, lista e colunas, olhada rápida, etiquetas, abas. ele clona um repositório, faz commit e push, e manda arquivos pro celular pelo localsend.</p>
       </div>
     </a>
-    <a class="tile" href="features/#reminders">
-      <span class="shape-badge tone-c" data-shape="sunny" data-hover="burst"><span class="symbol">alarm</span></span>
-      <h3>lembretes</h3>
-      <p>digite <code>!10 min chá</code> ou <code>!alarme 6:45</code> no spotlight. um aviso toca na hora; um alarme toca até você responder.</p>
+    <a class="tile" href="docs/configuracao.html">
+      <span class="shape-badge tone-c" data-shape="sunny" data-hover="burst"><span class="symbol">view_agenda</span></span>
+      <h3>ilhas e um notch</h3>
+      <p>topo, meio e base da barra em ilhas separadas; a do meio pode pendurar na borda como um notch, com cantos côncavos. o logo é o da sua distro, e gira com o ponteiro em cima.</p>
     </a>
-    <a class="tile" href="docs/configuracao.html#central-de-controle">
-      <span class="shape-badge tone-b" data-shape="clover4" data-hover="clover8"><span class="symbol">tune</span></span>
-      <h3>central de controle do seu jeito</h3>
-      <p>cada seção, botão e slider pode sair ou mudar de lugar. um botão de cafeína mantém a tela acordada.</p>
+    <a class="tile" href="docs/configuracao.html">
+      <span class="shape-badge tone-b" data-shape="clover4" data-hover="clover8"><span class="symbol">wallpaper</span></span>
+      <h3>o wallpaper, com tudo</h3>
+      <p>as transições do awww, curvas, ângulo, como a imagem encaixa na tela, e um novo sozinho de tempos em tempos, nas configurações.</p>
     </a>
-    <a class="tile" href="features/#widgets">
-      <span class="shape-badge" data-shape="puffy" data-hover="softburst"><span class="symbol">visibility_off</span></span>
-      <h3>widgets que saem da frente</h3>
-      <p>um widget embaixo de uma janela some e para de atualizar; com todos cobertos, a camada vai embora.</p>
+    <a class="tile" href="docs/problemas.html">
+      <span class="shape-badge" data-shape="puffy" data-hover="softburst"><span class="symbol">memory</span></span>
+      <h3>leve o dia todo</h3>
+      <p>painéis devolvem a memória depois de fechados, widgets se soltam quando são refeitos, e segurar a tecla de volume não sobrecarrega mais a máquina.</p>
     </a>
   </div>
 </section>
@@ -153,7 +153,7 @@
 <pre class="copyable"><code>include "~/.config/octopus/niri.kdl"</code></pre>
 <details class="deps">
   <summary>dependências</summary>
-  <p><code>pam waybar matugen matuwall awww cliphist wl-clipboard wtype playerctl cava brightnessctl networkmanager bluez-utils libpulse python python-dateutil unicode-emoji unicode-cldr fd gcc rofi gtk3 gtk4 gtk4-layer-shell ttf-material-symbols-variable rust</code></p>
+  <p><code>niri gtk4 gtk4-layer-shell pam dbus lua curl python python-dateutil iso-codes matugen awww cliphist wl-clipboard wtype playerctl cava brightnessctl pipewire libpulse networkmanager bluez-utils fd rofi ttf-material-symbols-variable unicode-emoji unicode-cldr-annotations cargo</code></p>
   <p>opcionais, pro octopus files: <code>git github-cli avahi gvfs ffmpegthumbnailer unzip zip rclone</code></p>
 </details>
 <p class="lead next">depois: <a href="docs/atalhos.html">os atalhos</a> e <a href="docs/configuracao.html">o que dá pra mudar</a>.</p>

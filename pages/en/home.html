@@ -5,8 +5,8 @@
   <span class="drift three shape-badge" data-shape="clover4" aria-hidden="true"></span>
   <div class="hero-text">
     <h1 class="intro" style="--d: 0">octopus</h1>
-    <p class="intro" style="--d: 1">a cozy <strong>material 3</strong> shell for <strong>niri</strong>. a minimal vertical bar on waybar, and
-    everything bigger in a companion written in rust + gtk4: a dash, a control center, desktop widgets, a file manager and reminders, all in your wallpaper's colors.</p>
+    <p class="intro" style="--d: 1">a cozy <strong>material 3</strong> shell for <strong>niri</strong>. a minimal vertical bar and
+    everything bigger, all in one companion written in rust + gtk4: a dash, a control center, desktop widgets, a file manager and reminders, all in your wallpaper's colors.</p>
     <div class="actions intro" style="--d: 2">
       <a class="button filled" href="#install"><span class="symbol">download</span>install</a>
       <a class="button tonal" href="docs/"><span class="symbol">menu_book</span>read the docs</a>
@@ -14,7 +14,7 @@
     </div>
     <div class="tags intro" style="--d: 3">
       <span class="chip"><span class="symbol">memory</span>rust + gtk4</span>
-      <span class="chip"><span class="symbol">view_sidebar</span>waybar</span>
+      <span class="chip"><span class="symbol">view_sidebar</span>its own bar</span>
       <span class="chip"><span class="symbol">palette</span>matugen</span>
       <span class="chip"><span class="symbol">grid_view</span>niri</span>
     </div>
@@ -53,7 +53,7 @@
   <div class="news-head">
     <span class="new-chip"><span class="symbol">fiber_new</span>new</span>
     <h2>new in octopus</h2>
-    <p class="lead">a file manager of its own, reminders you type in the spotlight, and a shell that gets out of the way.</p>
+    <p class="lead">a bar that splits into islands, every option awww has for the wallpaper, and a shell that stays light however long it runs.</p>
   </div>
   <div class="bento" data-stagger>
     <a class="tile big" href="features/#files">
@@ -64,20 +64,20 @@
         <p>a file manager after the finder: icons, list and columns, quick look, tags, tabs. it clones a repository, commits and pushes, and sends files to your phone with localsend.</p>
       </div>
     </a>
-    <a class="tile" href="features/#reminders">
-      <span class="shape-badge tone-c" data-shape="sunny" data-hover="burst"><span class="symbol">alarm</span></span>
-      <h3>reminders</h3>
-      <p>type <code>!10 min tea</code> or <code>!alarm 6:45</code> in the spotlight. a toast rings on time; an alarm keeps ringing until you answer.</p>
+    <a class="tile" href="docs/configuration.html">
+      <span class="shape-badge tone-c" data-shape="sunny" data-hover="burst"><span class="symbol">view_agenda</span></span>
+      <h3>islands and a notch</h3>
+      <p>the bar's top, middle and bottom on islands of their own; the middle one can hang from the edge like a notch, with concave corners. the logo is your distro's, and it turns under the pointer.</p>
     </a>
-    <a class="tile" href="docs/configuration.html#control-center">
-      <span class="shape-badge tone-b" data-shape="clover4" data-hover="clover8"><span class="symbol">tune</span></span>
-      <h3>control center, your way</h3>
-      <p>every section, tile and slider can go or move. a caffeine tile keeps the screen awake.</p>
+    <a class="tile" href="docs/configuration.html">
+      <span class="shape-badge tone-b" data-shape="clover4" data-hover="clover8"><span class="symbol">wallpaper</span></span>
+      <h3>the wallpaper, every option</h3>
+      <p>awww's transitions, curves, angle, how the picture fits the screen, and a new one by itself every so often, from the settings.</p>
     </a>
-    <a class="tile" href="features/#widgets">
-      <span class="shape-badge" data-shape="puffy" data-hover="softburst"><span class="symbol">visibility_off</span></span>
-      <h3>widgets that step aside</h3>
-      <p>a widget under a window fades out and stops updating; with all of them covered, the layer goes away.</p>
+    <a class="tile" href="docs/troubleshooting.html">
+      <span class="shape-badge" data-shape="puffy" data-hover="softburst"><span class="symbol">memory</span></span>
+      <h3>light the whole day</h3>
+      <p>panels give their memory back once closed, widgets let go when rebuilt, and holding the volume key no longer floods the machine.</p>
     </a>
   </div>
 </section>
@@ -153,7 +153,7 @@
 <pre class="copyable"><code>include "~/.config/octopus/niri.kdl"</code></pre>
 <details class="deps">
   <summary>dependencies</summary>
-  <p><code>pam waybar matugen matuwall awww cliphist wl-clipboard wtype playerctl cava brightnessctl networkmanager bluez-utils libpulse python python-dateutil unicode-emoji unicode-cldr fd gcc rofi gtk3 gtk4 gtk4-layer-shell ttf-material-symbols-variable rust</code></p>
+  <p><code>niri gtk4 gtk4-layer-shell pam dbus lua curl python python-dateutil iso-codes matugen awww cliphist wl-clipboard wtype playerctl cava brightnessctl pipewire libpulse networkmanager bluez-utils fd rofi ttf-material-symbols-variable unicode-emoji unicode-cldr-annotations cargo</code></p>
   <p>optional, for octopus files: <code>git github-cli avahi gvfs ffmpegthumbnailer unzip zip rclone</code></p>
 </details>
 <p class="lead next">next: <a href="docs/shortcuts.html">the shortcuts</a> and <a href="docs/configuration.html">what you can change</a>.</p>

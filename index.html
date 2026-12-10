@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>octopus · a cozy m3 shell for niri</title>
-  <meta name="description" content="octopus is a cozy material 3 desktop shell for the niri wayland compositor: a vertical waybar and a rust + gtk4 companion with a dash, control center, desktop widgets, a file manager and reminders, in your wallpaper&#x27;s colors.">
+  <meta name="description" content="octopus is a cozy material 3 desktop shell for the niri wayland compositor: a vertical bar, a dash, a control center, desktop widgets, a file manager and reminders, all in one rust + gtk4 companion, in your wallpaper&#x27;s colors.">
   <link rel="canonical" href="https://pxotitas.github.io/octopus/">
   <meta name="author" content="pxotitas">
   <meta name="theme-color" content="#fdfbef" media="(prefers-color-scheme: light)">
@@ -12,7 +12,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="octopus">
   <meta property="og:title" content="octopus · a cozy m3 shell for niri">
-  <meta property="og:description" content="octopus is a cozy material 3 desktop shell for the niri wayland compositor: a vertical waybar and a rust + gtk4 companion with a dash, control center, desktop widgets, a file manager and reminders, in your wallpaper&#x27;s colors.">
+  <meta property="og:description" content="octopus is a cozy material 3 desktop shell for the niri wayland compositor: a vertical bar, a dash, a control center, desktop widgets, a file manager and reminders, all in one rust + gtk4 companion, in your wallpaper&#x27;s colors.">
   <meta property="og:url" content="https://pxotitas.github.io/octopus/">
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="pt_BR">
@@ -22,7 +22,7 @@
   <meta property="og:image:alt" content="octopus: a vertical bar, the dash and desktop widgets in the wallpaper's colors">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="octopus · a cozy m3 shell for niri">
-  <meta name="twitter:description" content="octopus is a cozy material 3 desktop shell for the niri wayland compositor: a vertical waybar and a rust + gtk4 companion with a dash, control center, desktop widgets, a file manager and reminders, in your wallpaper&#x27;s colors.">
+  <meta name="twitter:description" content="octopus is a cozy material 3 desktop shell for the niri wayland compositor: a vertical bar, a dash, a control center, desktop widgets, a file manager and reminders, all in one rust + gtk4 companion, in your wallpaper&#x27;s colors.">
   <meta name="twitter:image" content="https://pxotitas.github.io/octopus/assets/banner.png">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -32,8 +32,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..600,0..1,0&display=block" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=home-motion-2">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "octopus", "description": "octopus is a cozy material 3 desktop shell for the niri wayland compositor: a vertical waybar and a rust + gtk4 companion with a dash, control center, desktop widgets, a file manager and reminders, in your wallpaper's colors.", "applicationCategory": "UtilitiesApplication", "applicationSubCategory": "Desktop shell", "operatingSystem": "Linux (niri, Wayland)", "inLanguage": ["en", "pt-BR"], "license": "https://www.gnu.org/licenses/gpl-3.0.html", "url": "https://pxotitas.github.io/octopus/", "downloadUrl": "https://github.com/pxotitas/octopus", "codeRepository": "https://github.com/pxotitas/octopus", "screenshot": "https://pxotitas.github.io/octopus/assets/screenshots/dash.webp", "image": "https://pxotitas.github.io/octopus/assets/banner.png", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "pxotitas", "url": "https://github.com/pxotitas"}}</script>
+  <link rel="stylesheet" href="style.css?v=7c49fc4a">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "octopus", "description": "octopus is a cozy material 3 desktop shell for the niri wayland compositor: a vertical bar, a dash, a control center, desktop widgets, a file manager and reminders, all in one rust + gtk4 companion, in your wallpaper's colors.", "applicationCategory": "UtilitiesApplication", "applicationSubCategory": "Desktop shell", "operatingSystem": "Linux (niri, Wayland)", "inLanguage": ["en", "pt-BR"], "license": "https://www.gnu.org/licenses/gpl-3.0.html", "url": "https://pxotitas.github.io/octopus/", "downloadUrl": "https://github.com/pxotitas/octopus", "codeRepository": "https://github.com/pxotitas/octopus", "screenshot": "https://pxotitas.github.io/octopus/assets/screenshots/dash.webp", "image": "https://pxotitas.github.io/octopus/assets/banner.png", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "pxotitas", "url": "https://github.com/pxotitas"}}</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "octopus", "url": "https://pxotitas.github.io/octopus/", "inLanguage": "en"}</script>
 </head>
 <body>
@@ -64,8 +64,8 @@
   <span class="drift three shape-badge" data-shape="clover4" aria-hidden="true"></span>
   <div class="hero-text">
     <h1 class="intro" style="--d: 0">octopus</h1>
-    <p class="intro" style="--d: 1">a cozy <strong>material 3</strong> shell for <strong>niri</strong>. a minimal vertical bar on waybar, and
-    everything bigger in a companion written in rust + gtk4: a dash, a control center, desktop widgets, a file manager and reminders, all in your wallpaper's colors.</p>
+    <p class="intro" style="--d: 1">a cozy <strong>material 3</strong> shell for <strong>niri</strong>. a minimal vertical bar and
+    everything bigger, all in one companion written in rust + gtk4: a dash, a control center, desktop widgets, a file manager and reminders, all in your wallpaper's colors.</p>
     <div class="actions intro" style="--d: 2">
       <a class="button filled" href="#install"><span class="symbol">download</span>install</a>
       <a class="button tonal" href="docs/"><span class="symbol">menu_book</span>read the docs</a>
@@ -73,7 +73,7 @@
     </div>
     <div class="tags intro" style="--d: 3">
       <span class="chip"><span class="symbol">memory</span>rust + gtk4</span>
-      <span class="chip"><span class="symbol">view_sidebar</span>waybar</span>
+      <span class="chip"><span class="symbol">view_sidebar</span>its own bar</span>
       <span class="chip"><span class="symbol">palette</span>matugen</span>
       <span class="chip"><span class="symbol">grid_view</span>niri</span>
     </div>
@@ -84,6 +84,24 @@
   </div>
 </section>
 
+<section class="highlights" data-reveal data-stagger aria-label="at a glance">
+  <div class="highlight">
+    <strong><span data-count="45">45</span> mb</strong>
+    <span>the whole shell, idle</span>
+  </div>
+  <div class="highlight">
+    <strong><span data-count="20">20</span> shapes</strong>
+    <span>m3 expressive, morphing into each other</span>
+  </div>
+  <div class="highlight">
+    <strong><span data-count="0">0</span> frames</strong>
+    <span>drawn for widgets under your windows</span>
+  </div>
+  <div class="highlight">
+    <strong><span data-count="2">2</span> languages</strong>
+    <span>english and portuguese, everywhere</span>
+  </div>
+</section>
 
 <figure class="stage">
   <img src="assets/screenshots/dash.webp" alt="the dash: a navigation rail, the clock, an analog clock on a cookie, the calendar, the notifications and the weather" width="1440" height="900" fetchpriority="high">
@@ -94,7 +112,7 @@
   <div class="news-head">
     <span class="new-chip"><span class="symbol">fiber_new</span>new</span>
     <h2>new in octopus</h2>
-    <p class="lead">a file manager of its own, reminders you type in the spotlight, and a shell that gets out of the way.</p>
+    <p class="lead">a bar that splits into islands, every option awww has for the wallpaper, and a shell that stays light however long it runs.</p>
   </div>
   <div class="bento" data-stagger>
     <a class="tile big" href="features/#files">
@@ -105,20 +123,20 @@
         <p>a file manager after the finder: icons, list and columns, quick look, tags, tabs. it clones a repository, commits and pushes, and sends files to your phone with localsend.</p>
       </div>
     </a>
-    <a class="tile" href="features/#reminders">
-      <span class="shape-badge tone-c" data-shape="sunny" data-hover="burst"><span class="symbol">alarm</span></span>
-      <h3>reminders</h3>
-      <p>type <code>!10 min tea</code> or <code>!alarm 6:45</code> in the spotlight. a toast rings on time; an alarm keeps ringing until you answer.</p>
+    <a class="tile" href="docs/configuration.html">
+      <span class="shape-badge tone-c" data-shape="sunny" data-hover="burst"><span class="symbol">view_agenda</span></span>
+      <h3>islands and a notch</h3>
+      <p>the bar's top, middle and bottom on islands of their own; the middle one can hang from the edge like a notch, with concave corners. the logo is your distro's, and it turns under the pointer.</p>
     </a>
-    <a class="tile" href="docs/configuration.html#control-center">
-      <span class="shape-badge tone-b" data-shape="clover4" data-hover="clover8"><span class="symbol">tune</span></span>
-      <h3>control center, your way</h3>
-      <p>every section, tile and slider can go or move. a caffeine tile keeps the screen awake.</p>
+    <a class="tile" href="docs/configuration.html">
+      <span class="shape-badge tone-b" data-shape="clover4" data-hover="clover8"><span class="symbol">wallpaper</span></span>
+      <h3>the wallpaper, every option</h3>
+      <p>awww's transitions, curves, angle, how the picture fits the screen, and a new one by itself every so often, from the settings.</p>
     </a>
-    <a class="tile" href="features/#widgets">
-      <span class="shape-badge" data-shape="puffy" data-hover="softburst"><span class="symbol">visibility_off</span></span>
-      <h3>widgets that step aside</h3>
-      <p>a widget under a window fades out and stops updating; with all of them covered, the layer goes away.</p>
+    <a class="tile" href="docs/troubleshooting.html">
+      <span class="shape-badge" data-shape="puffy" data-hover="softburst"><span class="symbol">memory</span></span>
+      <h3>light the whole day</h3>
+      <p>panels give their memory back once closed, widgets let go when rebuilt, and holding the volume key no longer floods the machine.</p>
     </a>
   </div>
 </section>
@@ -194,7 +212,7 @@
 <pre class="copyable"><code>include "~/.config/octopus/niri.kdl"</code></pre>
 <details class="deps">
   <summary>dependencies</summary>
-  <p><code>pam waybar matugen matuwall awww cliphist wl-clipboard wtype playerctl cava brightnessctl networkmanager bluez-utils libpulse python python-dateutil unicode-emoji unicode-cldr fd gcc rofi gtk3 gtk4 gtk4-layer-shell ttf-material-symbols-variable rust</code></p>
+  <p><code>niri gtk4 gtk4-layer-shell pam dbus lua curl python python-dateutil iso-codes matugen awww cliphist wl-clipboard wtype playerctl cava brightnessctl pipewire libpulse networkmanager bluez-utils fd rofi ttf-material-symbols-variable unicode-emoji unicode-cldr-annotations cargo</code></p>
   <p>optional, for octopus files: <code>git github-cli avahi gvfs ffmpegthumbnailer unzip zip rclone</code></p>
 </details>
 <p class="lead next">next: <a href="docs/shortcuts.html">the shortcuts</a> and <a href="docs/configuration.html">what you can change</a>.</p>
