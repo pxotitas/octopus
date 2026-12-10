@@ -78,6 +78,7 @@ fn main() -> glib::ExitCode {
 
 fn run_daemon() -> glib::ExitCode {
     memory::tune();
+    exec::detach_stdio();
     if let Err(err) = setup::sync() {
         eprintln!("octopus: couldn't update ~/.config/octopus: {err}");
     }

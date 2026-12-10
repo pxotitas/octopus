@@ -83,9 +83,36 @@ const PR_SET_PDEATHSIG: i32 = 1;
 const SIGTERM: i32 = 15;
 
 extern "C" {
+    fn dup2(old: i32, new: i32) -> i32;
     fn prctl(option: i32, ...) -> i32;
     fn kill(pid: i32, signal: i32) -> i32;
     fn waitpid(pid: i32, status: *mut i32, options: i32) -> i32;
+}
+
+/// The daemon outlives the terminal it may have been started from. Once
+/// that terminal closes, writing to it fails, and so does every app opened
+/// from the launchers, which inherits it. So the daemon reads nothing and
+/// writes to a log file instead, for its whole life.
+pub fn detach_stdio() {
+    use std::io::IsTerminal;
+    use std::os::fd::AsRawFd;
+    let dir = std::env::var_os("XDG_STATE_HOME")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| glib::home_dir().join(".local/state"))
+        .join("octopus");
+    let _ = std::fs::create_dir_all(&dir);
+    let path = dir.join("octopus.log");
+    let (Ok(null), Ok(log)) = (std::fs::File::open("/dev/null"), std::fs::File::create(&path)) else {
+        return;
+    };
+    if std::io::stderr().is_terminal() {
+        eprintln!("octopus: logging to {}", path.display());
+    }
+    unsafe {
+        dup2(null.as_raw_fd(), 0);
+        dup2(log.as_raw_fd(), 1);
+        dup2(log.as_raw_fd(), 2);
+    }
 }
 
 static STREAMS: Mutex<Vec<u32>> = Mutex::new(Vec::new());
