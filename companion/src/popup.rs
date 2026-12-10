@@ -36,6 +36,10 @@ pub struct Popup {
     pub window: gtk::Window,
     place: Place,
     motion: Motion,
+    /// What the motion holds: the panel, and the concave corners that join
+    /// it to the bar when it hangs from it.
+    holder: gtk::Box,
+    content: gtk::Widget,
     tween: Rc<Tween>,
     open: Rc<Cell<bool>>,
     sticky: Cell<bool>,
@@ -97,13 +101,17 @@ impl Popup {
             }
         };
 
-        let motion = Motion::new(child, origin);
+        let holder = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        holder.append(child);
+        let motion = Motion::new(&holder, origin);
         window.set_child(Some(&motion));
 
         let popup = Rc::new(Self {
             window,
             place,
             motion,
+            holder,
+            content: child.as_ref().clone().upcast(),
             tween: Tween::new(0.0),
             open: Rc::new(Cell::new(false)),
             sticky: Cell::new(false),
@@ -172,25 +180,53 @@ impl Popup {
             .is_some_and(|text| !text.text().is_empty())
     }
 
-    /// Moves a bar panel to the side the bar is on.
-    pub fn set_side(&self, right: bool) {
+    /// Places a panel that opens from the bar beside it, on whichever side
+    /// it is: by its controls or its middle, or (when panels hang from the
+    /// bar) joined to it with a concave corner at each end. The launchers,
+    /// emoji, clipboard and power keep their own place.
+    pub fn set_bar(&self, cfg: &crate::config::Bar) {
         if !matches!(self.place, Place::BarBottom | Place::BarMiddle) {
             return;
         }
-        let (near, far) = if right {
-            (Edge::Right, Edge::Left)
-        } else {
-            (Edge::Left, Edge::Right)
-        };
-        self.window.set_anchor(far, false);
-        self.window.set_margin(far, 0);
-        self.window.set_anchor(near, true);
-        self.window.set_margin(near, GAP);
-        self.motion.set_origin(match (right, self.place) {
+        let attached = cfg.attached_panels;
+        let right = cfg.right();
+        let w = &self.window;
+        let (edge, away) = if right { (Edge::Right, Edge::Left) } else { (Edge::Left, Edge::Right) };
+        w.set_anchor(away, false);
+        w.set_margin(away, 0);
+        w.set_anchor(edge, true);
+        w.set_margin(edge, if attached { touching(cfg) } else { GAP });
+        let bottom = matches!(self.place, Place::BarBottom);
+        w.set_anchor(Edge::Bottom, bottom);
+        w.set_margin(Edge::Bottom, if bottom { GAP } else { 0 });
+        self.motion.set_origin(match (right, bottom && !attached) {
             (true, _) => Origin::Right,
-            (false, Place::BarBottom) => Origin::LeftBottom,
-            _ => Origin::Left,
+            (false, true) => Origin::LeftBottom,
+            (false, false) => Origin::Left,
         });
+        for class in ["attached", "attach-left", "attach-right"] {
+            w.remove_css_class(class);
+        }
+        crate::widgets::clear(&self.holder);
+        self.holder.append(&self.content);
+        if !attached {
+            return;
+        }
+        w.add_css_class("attached");
+        w.add_css_class(if right { "attach-right" } else { "attach-left" });
+        // the corners curve from the bar into the panel's top and bottom
+        let size = crate::bar::CONCAVE as i32;
+        self.holder.set_orientation(gtk::Orientation::Vertical);
+        let align = if right { gtk::Align::End } else { gtk::Align::Start };
+        for (top, at_start) in [(false, true), (true, false)] {
+            let fillet = crate::widgets::fillet::Fillet::new(size, !right, top);
+            fillet.set_halign(align);
+            if at_start {
+                self.holder.prepend(&fillet);
+            } else {
+                self.holder.append(&fillet);
+            }
+        }
     }
 
     /// A sticky panel stays when the pointer leaves or clicks outside;
@@ -216,11 +252,18 @@ impl Popup {
         }
         self.window.set_visible(true);
         let motion = self.motion.clone();
+        // a panel joined to the bar slides straight out of it; the others
+        // land with a little jelly
+        let (ms, curve) = if self.window.has_css_class("attached") {
+            (300, anim::EMPHASIZED_DECELERATE)
+        } else {
+            (420, anim::JELLY)
+        };
         self.tween.animate(
             &self.motion,
             1.0,
-            300,
-            anim::EMPHASIZED_DECELERATE,
+            ms,
+            curve,
             move |p| motion.set_progress(p),
             || {},
         );
@@ -347,4 +390,17 @@ pub fn follow(stack: &gtk::Stack) {
             });
         }
     });
+}
+
+/// The margin that puts a panel right against the bar's outer side. With
+/// the space reserved, the compositor already starts it where the bar's
+/// window ends, which for a flush bar includes the strip of its concave
+/// ends; without it, the panel must step over the whole bar.
+fn touching(cfg: &crate::config::Bar) -> i32 {
+    let flush = cfg.style == "flush";
+    let full = cfg.length != "fit";
+    if cfg.exclusive && !cfg.autohide {
+        return if flush && full { -(crate::bar::CONCAVE as i32) } else { 0 };
+    }
+    cfg.width as i32 + if flush { 0 } else { cfg.margin_edge as i32 }
 }

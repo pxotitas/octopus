@@ -1,13 +1,22 @@
-//! Hours over minutes, ticking once a minute; with `text`, the day under
-//! them. A click opens the dash.
+//! Hours over minutes, ticking once a minute, with the date under them if
+//! asked. A click opens the dash.
 
 use std::rc::Rc;
 
-use chrono::{Datelike, Timelike};
+use chrono::Timelike;
 use gtk::prelude::*;
 
 use super::Ctx;
 use crate::config::Module;
+
+/// The date's two lines for a style.
+fn pattern(style: &str) -> (&'static str, &'static str) {
+    match style {
+        "weekday" => ("%a", "%-d"),
+        "full" => ("%a %-d", "%b"),
+        _ => ("%-d", "%b"),
+    }
+}
 
 pub fn build(m: &Module, ctx: &Rc<Ctx>) -> gtk::Widget {
     let root = gtk::Box::new(gtk::Orientation::Vertical, 0);
@@ -20,26 +29,43 @@ pub fn build(m: &Module, ctx: &Rc<Ctx>) -> gtk::Widget {
     minutes.add_css_class("clock-half");
     root.append(&hours);
     root.append(&minutes);
-    let day = super::value("");
-    day.add_css_class("clock-day");
-    day.set_visible(m.text);
-    root.append(&day);
+
+    // the old switch showed the day under the hours
+    let style = if !m.date.is_empty() {
+        m.date.as_str()
+    } else if m.text {
+        "day"
+    } else {
+        ""
+    };
+    let english = crate::i18n::english();
+    let lines = (!style.is_empty()).then(|| pattern(style));
+    let date = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    date.add_css_class("clock-date-box");
+    let first = gtk::Label::new(None);
+    let second = gtk::Label::new(None);
+    for label in [&first, &second] {
+        label.add_css_class("clock-date");
+        date.append(label);
+    }
+    date.set_visible(lines.is_some());
+    root.append(&date);
 
     let twelve = m.variant == "12h";
-    let english = crate::i18n::english();
     let tips = ctx.bar.tooltips;
     let r = root.clone();
     crate::shell::every_minute_for(&root, move |now| {
         let hour = if twelve { (now.hour() + 11) % 12 + 1 } else { now.hour() };
         hours.set_label(&format!("{hour:02}"));
         minutes.set_label(&format!("{:02}", now.minute()));
-        day.set_label(&now.day().to_string());
+        let locale = crate::i18n::locale();
+        let local = |f: &str| now.format_localized(f, locale).to_string().to_lowercase().trim_end_matches('.').to_owned();
+        if let Some((top, bottom)) = lines {
+            first.set_label(&local(top));
+            second.set_label(&local(bottom));
+        }
         if tips {
-            let date = now.format_localized(
-                if english { "%A, %B %-d" } else { "%A, %-d de %B" },
-                crate::i18n::locale(),
-            );
-            r.set_tooltip_text(Some(&date.to_string()));
+            r.set_tooltip_text(Some(&local(if english { "%A, %B %-d" } else { "%A, %-d de %B" })));
         }
     });
     super::left(&root, ctx.command("toggle dash"));

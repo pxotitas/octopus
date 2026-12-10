@@ -24,7 +24,7 @@ const fn info(id: &'static str, name: &'static str, icon: &'static str, about: &
 pub const CATALOG: &[Info] = &[
     info("logo", "logo", "change_history", "abre o launcher, o spotlight ou o dash", Group::Essentials),
     info("workspaces", "workspaces", "more_vert", "os workspaces do niri, em pontos ou números", Group::Essentials),
-    info("clock", "relógio", "schedule", "horas sobre minutos; abre o dash", Group::Essentials),
+    info("clock", "relógio", "schedule", "horas sobre minutos, e a data se quiser; abre o dash", Group::Essentials),
     info("tray", "bandeja", "keyboard_arrow_down", "os ícones dos apps em segundo plano", Group::Essentials),
     info("battery", "bateria", "battery_full", "uma pílula que enche de baixo pra cima", Group::Essentials),
     info("controls", "controles", "tune", "central de controle, wi-fi, bluetooth, som e energia", Group::Essentials),
@@ -78,6 +78,10 @@ pub enum Opt {
     Items(&'static [Choice]),
     /// Whether the drawer slides; apart from the bar's own animations.
     Motion,
+    /// The clock's date, in one of a few styles.
+    Date(&'static [Choice]),
+    /// Resting the pointer does what a click does.
+    Hover,
     /// The glyph's color and the module's size; every module has them.
     Color,
     Scale,
@@ -184,6 +188,7 @@ pub fn distro_logo(id: &str) -> Option<&'static str> {
 
 const ACTIONS: [Choice; 3] = [("launcher", "launcher (rofi)"), ("spotlight", "spotlight"), ("dash", "dash")];
 const HOURS: [Choice; 2] = [("24h", "24 horas"), ("12h", "12 horas")];
+const DATES: [Choice; 4] = [("", "sem data"), ("day", "dia e mês"), ("weekday", "dia da semana"), ("full", "completa")];
 pub const WORKSPACES: [Choice; 5] = [("dots", "pontos"), ("numbers", "números"), ("pills", "pílulas"), ("squares", "quadrados"), ("bars", "traços")];
 const DRAWER: [Choice; 2] = [("drawer", "numa gaveta"), ("open", "sempre à mostra")];
 const BATTERY: [Choice; 2] = [("pill", "pílula"), ("icon", "ícone")];
@@ -223,7 +228,7 @@ pub fn options(id: &str) -> Vec<Opt> {
         match id {
             "logo" => vec![Opt::Variant("ícone", &[]), Opt::Action(&ACTIONS), Opt::Background, Opt::Shape { bun: false }],
             "workspaces" => vec![Opt::Variant("estilo", &WORKSPACES)],
-            "clock" => vec![Opt::Variant("formato", &HOURS), Opt::Text, Opt::Background, Opt::Shape { bun: true }],
+            "clock" => vec![Opt::Variant("formato", &HOURS), Opt::Date(&DATES), Opt::Background, Opt::Shape { bun: true }],
             "battery" => vec![Opt::Variant("desenho", &BATTERY), Opt::Text],
             "controls" => vec![Opt::Variant("botões", &DRAWER), Opt::Motion, Opt::Items(&CONTROLS)],
             "tray" | "divider" => vec![],
@@ -236,6 +241,7 @@ pub fn options(id: &str) -> Vec<Opt> {
     list.push(Opt::Color);
     if id != "divider" {
         list.push(Opt::Scale);
+        list.push(Opt::Hover);
     }
     list
 }

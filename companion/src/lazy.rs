@@ -44,6 +44,10 @@ impl<T: 'static> Lazy<T> {
         value
     }
 
+    pub fn is_built(&self) -> bool {
+        self.value.borrow().is_some()
+    }
+
     pub fn release_later(self: &Rc<Self>) {
         if let Some(id) = self.timer.take() {
             id.remove();

@@ -18,6 +18,9 @@ use crate::popup::{self, Place, Popup};
 use crate::services::audio::Kind;
 use crate::services::Services;
 
+/// A panel to warm up after boot, and what builds its content.
+type Warm = (Rc<Popup>, Rc<dyn Fn()>);
+
 pub struct Shell {
     app: gtk::Application,
     config: Rc<std::cell::RefCell<config::Config>>,
@@ -29,9 +32,10 @@ pub struct Shell {
     osd: Rc<Osd>,
     lock: Rc<crate::lock::Lock>,
     _toasts: Rc<Toasts>,
-    _dock: Option<Rc<crate::dock::Dock>>,
-    _desktop: Option<Rc<crate::desktop::Desktop>>,
-    dash: Rc<Dash>,
+    /// Made right after the first frame: the bar comes first.
+    _dock: Rc<std::cell::RefCell<Option<Rc<crate::dock::Dock>>>>,
+    _desktop: Rc<std::cell::RefCell<Option<Rc<crate::desktop::Desktop>>>>,
+    dash: Rc<Lazy<Dash>>,
     bar: Rc<crate::bar::Bar>,
 }
 
@@ -55,49 +59,47 @@ impl Shell {
                 })
             };
 
-            let cc = panels::control_center::build(&services, &config.control_center, open.clone());
-            let dash = Dash::new(&services, config.media.lyrics);
-            dash.select(&config.dash.page);
+            // every panel is built the first time it opens (or, for the two
+            // opened most, a few seconds after the bar is up), not at boot
+            let as_widget = |w: &gtk::Widget| w.clone();
+            let cc = {
+                let (s, cfg, open) = (services.clone(), config.control_center.clone(), open.clone());
+                Lazy::new(move || Rc::new(panels::control_center::build(&s, &cfg, open.clone()).upcast::<gtk::Widget>()), as_widget)
+            };
+            let dash = {
+                let (s, lyrics, page) = (services.clone(), config.media.lyrics, config.dash.page.clone());
+                Lazy::new(
+                    move || {
+                        let dash = Dash::new(&s, lyrics);
+                        dash.select(&page);
+                        dash
+                    },
+                    |d: &Dash| d.root.clone().upcast(),
+                )
+            };
+            let wifi = {
+                let s = services.clone();
+                Lazy::new(move || Rc::new(panels::wifi::build(&s.wifi).upcast::<gtk::Widget>()), as_widget)
+            };
+            let bluetooth = {
+                let s = services.clone();
+                Lazy::new(move || Rc::new(panels::bluetooth::build(&s.bluetooth).upcast::<gtk::Widget>()), as_widget)
+            };
+            let audio = {
+                let s = services.clone();
+                Lazy::new(move || Rc::new(panels::audio::build(&s.audio).upcast::<gtk::Widget>()), as_widget)
+            };
+            for lazy in [&cc, &wifi, &bluetooth, &audio] {
+                lazy.holder.set_margin_bottom(0);
+            }
+            dash.holder.set_margin_bottom(0);
 
             let mut popups = HashMap::new();
-            popups.insert(
-                "control-center",
-                Popup::new(app, "control-center", Place::BarBottom, true, &cc),
-            );
-            popups.insert(
-                "dash",
-                Popup::new(app, "dash", Place::BarMiddle, true, &dash.root),
-            );
-            popups.insert(
-                "wifi",
-                Popup::new(
-                    app,
-                    "wifi",
-                    Place::BarBottom,
-                    true,
-                    &panels::wifi::build(&services.wifi),
-                ),
-            );
-            popups.insert(
-                "bluetooth",
-                Popup::new(
-                    app,
-                    "bluetooth",
-                    Place::BarBottom,
-                    true,
-                    &panels::bluetooth::build(&services.bluetooth),
-                ),
-            );
-            popups.insert(
-                "audio",
-                Popup::new(
-                    app,
-                    "audio",
-                    Place::BarBottom,
-                    true,
-                    &panels::audio::build(&services.audio),
-                ),
-            );
+            popups.insert("control-center", Popup::new(app, "control-center", Place::BarBottom, true, &cc.holder));
+            popups.insert("dash", Popup::new(app, "dash", Place::BarMiddle, true, &dash.holder));
+            popups.insert("wifi", Popup::new(app, "wifi", Place::BarBottom, true, &wifi.holder));
+            popups.insert("bluetooth", Popup::new(app, "bluetooth", Place::BarBottom, true, &bluetooth.holder));
+            popups.insert("audio", Popup::new(app, "audio", Place::BarBottom, true, &audio.holder));
 
             let close: Rc<dyn Fn()> = {
                 let weak = weak.clone();
@@ -107,11 +109,12 @@ impl Shell {
                     }
                 })
             };
-            let tray = TrayPanel::new(&services.tray, close.clone());
-            popups.insert(
-                "tray",
-                Popup::new(app, "tray", Place::BarBottom, true, &tray.root),
-            );
+            let tray = {
+                let (s, close) = (services.clone(), close.clone());
+                Lazy::new(move || TrayPanel::new(&s.tray, close.clone()), |t: &TrayPanel| t.root.clone().upcast())
+            };
+            tray.holder.set_margin_bottom(0);
+            popups.insert("tray", Popup::new(app, "tray", Place::BarBottom, true, &tray.holder));
             let emoji = Lazy::new(
                 {
                     let close = close.clone();
@@ -168,7 +171,7 @@ impl Shell {
             spotlight.set_sticky(true);
             popups.insert("launcher", spotlight);
             for popup in popups.values() {
-                popup.set_side(config.bar.right());
+                popup.set_bar(&config.bar);
             }
 
             let run: Rc<dyn Fn(&str)> = {
@@ -197,12 +200,26 @@ impl Shell {
                 let weak = weak.clone();
                 let dash = dash.clone();
                 let tray = tray.clone();
+                let built: Option<Rc<Lazy<gtk::Widget>>> = match *name {
+                    "control-center" => Some(cc.clone()),
+                    "wifi" => Some(wifi.clone()),
+                    "bluetooth" => Some(bluetooth.clone()),
+                    "audio" => Some(audio.clone()),
+                    _ => None,
+                };
                 let clipboard = clipboard.clone();
                 let emoji = emoji.clone();
                 let power = power.clone();
                 let launcher = launcher.clone();
                 let name = *name;
                 popup.on_visibility(move |open| {
+                    if let Some(lazy) = &built {
+                        if open {
+                            lazy.get();
+                        } else if name != "control-center" {
+                            lazy.release_later();
+                        }
+                    }
                     match name {
                         "control-center" => {
                             s.cava.watch(open);
@@ -222,7 +239,9 @@ impl Shell {
                         }
                         "dash" => {
                             s.media.watch(open);
-                            dash.set_open(open);
+                            if open || dash.is_built() {
+                                dash.get().set_open(open);
+                            }
                         }
                         "wifi" if open => {
                             let s = s.clone();
@@ -232,7 +251,8 @@ impl Shell {
                             });
                         }
                         "bluetooth" if open => s.bluetooth.refresh(),
-                        "tray" if open => tray.reset(),
+                        "tray" if open => tray.get().reset(),
+                        "tray" => tray.release_later(),
                         "clipboard" if open => clipboard.get().load(),
                         "clipboard" => {
                             clipboard.get().unload();
@@ -272,46 +292,74 @@ impl Shell {
                 &config.notifications.position,
             );
 
-            for name in ["control-center", "dash"] {
-                if let Some(popup) = popups.get(name) {
-                    let popup = popup.clone();
-                    glib::timeout_add_local_once(Duration::from_millis(600), move || popup.warm());
-                }
+            {
+                let warm: Vec<Warm> = [
+                    ("control-center", {
+                        let cc = cc.clone();
+                        Rc::new(move || {
+                            cc.get();
+                        }) as Rc<dyn Fn()>
+                    }),
+                    ("dash", {
+                        let dash = dash.clone();
+                        Rc::new(move || {
+                            dash.get();
+                        }) as Rc<dyn Fn()>
+                    }),
+                ]
+                .into_iter()
+                .filter_map(|(name, build)| popups.get(name).map(|p| (p.clone(), build)))
+                .collect();
+                glib::timeout_add_local_once(Duration::from_millis(2500), move || {
+                    for (popup, build) in warm {
+                        build();
+                        popup.warm();
+                    }
+                });
             }
 
             let lock = crate::lock::Lock::new(app, &services, config.lock.lyrics);
 
-            let dock = config.dock.enabled.then(|| {
-                let shared = shared.clone();
-                crate::dock::Dock::new(
-                    app,
-                    &config.dock,
-                    Rc::new(move |pinned: Vec<String>, recent: Vec<String>| {
-                        let mut config = shared.borrow_mut();
-                        config.dock.pinned = pinned;
-                        config.dock.recent = recent;
-                        if let Err(err) = config::save(&config) {
-                            eprintln!("octopus: cannot save the dock: {err}");
-                        }
-                    }),
-                )
-            });
-
-            let desktop = {
-                let shared = shared.clone();
-                crate::desktop::Desktop::new(
-                    app,
-                    &services,
-                    &config,
-                    Rc::new(move |widgets: Vec<String>| {
-                        let mut config = shared.borrow_mut();
-                        config.desktop.widgets = widgets;
-                        if let Err(err) = config::save(&config) {
-                            eprintln!("octopus: cannot save the desktop: {err}");
-                        }
-                    }),
-                )
-            };
+            let dock_slot: Rc<std::cell::RefCell<Option<Rc<crate::dock::Dock>>>> = Rc::default();
+            let desktop_slot: Rc<std::cell::RefCell<Option<Rc<crate::desktop::Desktop>>>> = Rc::default();
+            {
+                let (app, services, config, shared) = (app.clone(), services.clone(), config.clone(), shared.clone());
+                let (dock_slot, desktop_slot) = (dock_slot.clone(), desktop_slot.clone());
+                glib::idle_add_local_once(move || {
+                    let dock = config.dock.enabled.then(|| {
+                        let shared = shared.clone();
+                        crate::dock::Dock::new(
+                            &app,
+                            &config.dock,
+                            Rc::new(move |pinned: Vec<String>, recent: Vec<String>| {
+                                let mut config = shared.borrow_mut();
+                                config.dock.pinned = pinned;
+                                config.dock.recent = recent;
+                                if let Err(err) = config::save(&config) {
+                                    eprintln!("octopus: cannot save the dock: {err}");
+                                }
+                            }),
+                        )
+                    });
+                    *dock_slot.borrow_mut() = dock;
+                    let desktop = {
+                        let shared = shared.clone();
+                        crate::desktop::Desktop::new(
+                            &app,
+                            &services,
+                            &config,
+                            Rc::new(move |widgets: Vec<String>| {
+                                let mut config = shared.borrow_mut();
+                                config.desktop.widgets = widgets;
+                                if let Err(err) = config::save(&config) {
+                                    eprintln!("octopus: cannot save the desktop: {err}");
+                                }
+                            }),
+                        )
+                    };
+                    *desktop_slot.borrow_mut() = desktop;
+                });
+            }
 
             Shell {
                 app: app.clone(),
@@ -324,8 +372,8 @@ impl Shell {
                 osd,
                 lock,
                 _toasts: toasts,
-                _dock: dock,
-                _desktop: desktop,
+                _dock: dock_slot,
+                _desktop: desktop_slot,
                 dash: dash.clone(),
                 bar,
             }
@@ -370,7 +418,7 @@ impl Shell {
             }
             ["desktop", "arrange"] => {
                 self.close_all();
-                if let Some(desktop) = &self._desktop {
+                if let Some(desktop) = self._desktop.borrow().as_ref() {
                     desktop.set_editing(true);
                 }
                 String::new()
@@ -381,14 +429,14 @@ impl Shell {
                 String::new()
             }
             ["open", "weather", rest @ ..] => {
-                self.dash.ask_weather(&rest.join(" "));
+                self.dash.get().ask_weather(&rest.join(" "));
                 if !self.popups.get("dash").is_some_and(|p| p.is_open()) {
                     self.toggle("dash");
                 }
                 String::new()
             }
             ["open", "wallpapers"] => {
-                self.dash.select("wallpapers");
+                self.dash.get().select("wallpapers");
                 if !self.popups.get("dash").is_some_and(|p| p.is_open()) {
                     self.toggle("dash");
                 }
@@ -445,8 +493,7 @@ impl Shell {
                     .sink()
                     .map(|d| (d.volume, !d.muted))
                     .unwrap_or((0, true));
-                self.osd
-                    .show(icons::volume(volume, muted), if muted { 0 } else { volume });
+                self.osd.show(icons::volume(volume, muted), if muted { 0 } else { volume });
                 String::new()
             }
             ["mic", "mute"] => {
@@ -531,7 +578,7 @@ impl Shell {
                 let next = config::load();
                 self.bar.apply(&next.bar);
                 for popup in self.popups.values() {
-                    popup.set_side(next.bar.right());
+                    popup.set_bar(&next.bar);
                 }
                 self.config.borrow_mut().bar = next.bar;
                 String::new()
@@ -584,7 +631,7 @@ impl Shell {
                     crate::services::wallpaper::set(&next.wallpaper);
                     bar.apply(&next.bar);
                     for popup in &popups {
-                        popup.set_side(next.bar.right());
+                        popup.set_bar(&next.bar);
                     }
                     *current.borrow_mut() = next;
                 });

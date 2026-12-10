@@ -62,7 +62,7 @@ pub const MAJORS: [Major; 5] = [
             category("presets", "presets", "barras inteiras pra começar"),
             category("shape", "forma", "largura, estilo e espaçamento"),
             category("look", "aparência", "cor, transparência, borda, letra e comportamento"),
-            category("anchor", "ancoragem", "lado, camada e distância das bordas"),
+            category("anchor", "ancoragem", "lado, camada, distância das bordas e painéis colados"),
         ],
     },
     Major {

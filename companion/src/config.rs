@@ -154,7 +154,7 @@ impl Default for Look {
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
 #[serde(default)]
 pub struct Bar {
-    /// "left" or "right".
+    /// The screen edge it sits on: "left" or "right".
     pub position: String,
     pub width: u32,
     /// Pixels between modules.
@@ -171,14 +171,12 @@ pub struct Bar {
     pub top: Vec<String>,
     pub center: Vec<String>,
     pub bottom: Vec<String>,
-    /// "floating" (a rounded column with gaps), "flush" (against the
-    /// screen's edge, with concave corners) or "islands" (top, middle and
-    /// bottom each on an island of their own).
+    /// "floating" (a rounded column with gaps) or "flush" (against the
+    /// screen's edge, with concave corners).
     pub style: String,
-    /// With "islands": "float" keeps every island off the edge, "notch"
-    /// hangs the middle one from it like a notch, and "attached" hangs all
-    /// of them, each with concave corners where it meets the edge.
-    pub islands: String,
+    /// Panels open joined to the bar, with concave corners where they
+    /// meet it.
+    pub attached_panels: bool,
     /// How each module looks and acts, by module name.
     pub modules: BTreeMap<String, Module>,
     /// Modules made in the editor; placed by their id ("user-1"…).
@@ -260,7 +258,7 @@ impl Default for Bar {
             center: vec!["clock".into()],
             bottom: vec!["tray".into(), "battery".into(), "controls".into()],
             style: "floating".into(),
-            islands: "notch".into(),
+            attached_panels: false,
             modules: BTreeMap::new(),
             custom: Vec::new(),
             length: "full".into(),
@@ -333,6 +331,10 @@ pub struct Module {
     pub scale: f64,
     /// The control group's drawer slides, whatever the bar's animations say.
     pub motion: bool,
+    /// The clock's date: "" (none), "day", "weekday" or "full".
+    pub date: String,
+    /// Resting the pointer on the module does what a click does.
+    pub hover: bool,
 }
 
 impl Default for Module {
@@ -347,6 +349,8 @@ impl Default for Module {
             color: String::new(),
             scale: 1.0,
             motion: true,
+            date: String::new(),
+            hover: false,
         }
     }
 }

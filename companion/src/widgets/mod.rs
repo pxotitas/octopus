@@ -4,6 +4,7 @@ pub mod art;
 pub mod baked;
 pub mod cava;
 pub mod clock;
+pub mod fillet;
 pub mod media;
 pub mod motion;
 pub mod notification;

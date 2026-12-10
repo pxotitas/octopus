@@ -94,9 +94,7 @@ pub fn build(ctx: &Rc<Ctx>) -> gtk::Widget {
         &inline("swap_vert", t("rolar nos workspaces"), t("a rodinha troca de workspace"), &scroll),
     ]));
 
-    let split = gtk::Box::new(gtk::Orientation::Horizontal, 24);
-    split.append(&preview.root);
-    split.append(&controls);
+    let split = super::bar_preview::split(&preview.root, &controls);
     column.append(&split);
     column.append(&hint(t("a barra muda ao aplicar, sem reiniciar")));
     let keep = preview.clone();
