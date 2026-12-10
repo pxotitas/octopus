@@ -22,6 +22,7 @@ mod panels;
 mod rows;
 mod system;
 mod tree;
+mod wallpaper;
 
 use std::cell::{Ref, RefCell};
 use std::collections::HashSet;
@@ -84,6 +85,7 @@ pub const MAJORS: [Major; 5] = [
         icon: "desktop_windows",
         shape: Kind::Clover4,
         categories: &[
+            category("wallpaper", "wallpaper", "a imagem, a transição do awww e a troca sozinha"),
             category("widgets", "widgets", "quais, como eles ficam, e as opções de cada um"),
             category("dock", "dock", "apps fixados e abertos"),
         ],
@@ -154,6 +156,7 @@ fn build_page(ctx: &Rc<Ctx>, id: &str) -> gtk::Widget {
         "panels/weather" => panels::weather(ctx),
         "panels/calendar" => calendar::build(ctx),
         "panels/music" => panels::music(ctx),
+        "desktop/wallpaper" => wallpaper::build(ctx),
         "desktop/widgets" => desktop::widgets(ctx),
         "desktop/contributions" => desktop::widgets(ctx),
         "desktop/dock" => desktop::dock(ctx),

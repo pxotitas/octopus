@@ -42,6 +42,7 @@ impl Shell {
         let shared = Rc::new(std::cell::RefCell::new(config.clone()));
         crate::i18n::init(&config.language);
         crate::services::lyrics::set_offset(config.media.lyrics_offset_ms);
+        crate::services::wallpaper::set(&config.wallpaper);
         let services = Services::new(&config);
 
         Rc::new_cyclic(|weak: &std::rc::Weak<Shell>| {
@@ -422,6 +423,10 @@ impl Shell {
                 self.close_all();
                 String::new()
             }
+            ["wallpaper", "next"] => {
+                crate::services::wallpaper::next();
+                String::new()
+            }
             ["files"] => {
                 self.close_all();
                 exec::spawn("octopus", &["files"]);
@@ -576,6 +581,7 @@ impl Shell {
                         return;
                     }
                     crate::services::lyrics::set_offset(next.media.lyrics_offset_ms);
+                    crate::services::wallpaper::set(&next.wallpaper);
                     bar.apply(&next.bar);
                     for popup in &popups {
                         popup.set_side(next.bar.right());

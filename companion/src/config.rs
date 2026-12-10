@@ -24,6 +24,7 @@ pub struct Config {
     pub desktop: Desktop,
     pub control_center: ControlCenter,
     pub reminders: RemindersConfig,
+    pub wallpaper: Wallpaper,
 }
 
 impl Default for Config {
@@ -43,6 +44,7 @@ impl Default for Config {
             desktop: Desktop::default(),
             control_center: ControlCenter::default(),
             reminders: RemindersConfig::default(),
+            wallpaper: Wallpaper::default(),
         }
     }
 }
@@ -60,8 +62,71 @@ impl Config {
             c.dock.pinned.clear();
             c.dock.recent.clear();
             c.reminders = RemindersConfig::default();
+            c.wallpaper = Wallpaper::default();
         }
         a != b
+    }
+}
+
+/// How awww puts a wallpaper on, and whether octopus changes it by itself.
+/// Every field is one of `awww img`'s options.
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
+#[serde(default)]
+pub struct Wallpaper {
+    /// Where the wallpapers are; empty uses Matuwall's folder.
+    pub folder: String,
+    /// simple, fade, left, right, top, bottom, wipe, wave, grow, center,
+    /// any, outer, random or none.
+    pub transition: String,
+    /// Seconds; ignored by "simple".
+    pub duration: f64,
+    pub fps: u32,
+    /// How much each frame moves towards the new image, 1 to 255.
+    pub step: u32,
+    /// Degrees, for wipe and wave.
+    pub angle: u32,
+    /// Where grow and outer start: "center", "top-left"… or "x,y".
+    pub position: String,
+    pub bezier: String,
+    /// The waves' width and height, "20,20".
+    pub wave: String,
+    pub invert_y: bool,
+    /// crop, fit, stretch or no.
+    pub resize: String,
+    /// The part kept when cropping: "center", "top", "bottom-right"…
+    pub gravity: String,
+    /// What fills around a picture that does not cover the screen, rrggbb.
+    pub fill: String,
+    /// Nearest, Bilinear, CatmullRom, Mitchell or Lanczos3.
+    pub filter: String,
+    /// Minutes between changes; 0 never changes by itself.
+    pub rotate: u32,
+    pub shuffle: bool,
+    /// The palette follows each new wallpaper.
+    pub recolor: bool,
+}
+
+impl Default for Wallpaper {
+    fn default() -> Self {
+        Self {
+            folder: String::new(),
+            transition: "grow".into(),
+            duration: 0.8,
+            fps: 60,
+            step: 90,
+            angle: 45,
+            position: "center".into(),
+            bezier: ".54,0,.34,.99".into(),
+            wave: "20,20".into(),
+            invert_y: false,
+            resize: "crop".into(),
+            gravity: "center".into(),
+            fill: "000000".into(),
+            filter: "Lanczos3".into(),
+            rotate: 0,
+            shuffle: true,
+            recolor: true,
+        }
     }
 }
 

@@ -15,6 +15,7 @@ pub mod notifications;
 pub mod reminders;
 pub mod theme;
 pub mod tray;
+pub mod wallpaper;
 pub mod weather;
 
 use std::rc::Rc;

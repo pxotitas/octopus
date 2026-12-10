@@ -163,6 +163,21 @@ pub fn slider(min: f64, max: f64, step: f64, value: f64, show: impl Fn(f64) -> S
     holder
 }
 
+/// A drop-down over (value, label) choices, translated, for lists too long
+/// for segmented buttons.
+pub fn dropdown(options: &'static [(&'static str, &'static str)], current: &str, on_change: impl Fn(&'static str) + 'static) -> gtk::DropDown {
+    let labels: Vec<&str> = options.iter().map(|(_, l)| t(l)).collect();
+    let menu = gtk::DropDown::from_strings(&labels);
+    menu.add_css_class("settings-dropdown");
+    menu.set_selected(options.iter().position(|(v, _)| *v == current).unwrap_or(0) as u32);
+    menu.connect_selected_notify(move |m| {
+        if let Some((value, _)) = options.get(m.selected() as usize) {
+            on_change(value);
+        }
+    });
+    menu
+}
+
 pub fn entry(text: &str, placeholder: &str, on_change: impl Fn(String) + 'static) -> gtk::Entry {
     let entry = gtk::Entry::new();
     entry.set_text(text);
