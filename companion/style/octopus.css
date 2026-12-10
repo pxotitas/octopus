@@ -3904,6 +3904,27 @@ window.octopus-bar .bm-controls {
   padding: 0;
 }
 
+/* the drawer: its buttons rise and fade in one after the other, nearest
+   the handle first; they leave together. it has its own switch, so it
+   moves even with the bar's animations off */
+window.octopus-bar .bar-controls.drawer-motion .drawer-item {
+  transition: opacity 200ms cubic-bezier(0.2, 0, 0, 1), transform 380ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+window.octopus-bar .bar-controls.drawer-motion:not(.open) .drawer-item {
+  opacity: 0;
+  transform: translateY(10px) scale(0.7);
+  transition-duration: 120ms, 160ms;
+}
+
+window.octopus-bar .bar-controls.drawer-motion.open .stagger-1 { transition-delay: 35ms; }
+window.octopus-bar .bar-controls.drawer-motion.open .stagger-2 { transition-delay: 70ms; }
+window.octopus-bar .bar-controls.drawer-motion.open .stagger-3 { transition-delay: 105ms; }
+window.octopus-bar .bar-controls.drawer-motion.open .stagger-4 { transition-delay: 140ms; }
+window.octopus-bar .bar-controls.drawer-motion.open .stagger-5 { transition-delay: 175ms; }
+window.octopus-bar .bar-controls.drawer-motion.open .stagger-6 { transition-delay: 210ms; }
+window.octopus-bar .bar-controls.drawer-motion.open .stagger-7 { transition-delay: 245ms; }
+
 /* the logo */
 
 /* it turns a little under the pointer, on the site's spring */

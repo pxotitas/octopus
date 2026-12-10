@@ -65,7 +65,10 @@ pub enum Opt {
     Variant(&'static str, &'static [Choice]),
     Text,
     Action(&'static [Choice]),
+    /// Which items, in which order.
     Items(&'static [Choice]),
+    /// Whether the drawer slides; apart from the bar's own animations.
+    Motion,
     /// The glyph's color and the module's size; every module has them.
     Color,
     Scale,
@@ -175,11 +178,19 @@ const HOURS: [Choice; 2] = [("24h", "24 horas"), ("12h", "12 horas")];
 pub const WORKSPACES: [Choice; 5] = [("dots", "pontos"), ("numbers", "números"), ("pills", "pílulas"), ("squares", "quadrados"), ("bars", "traços")];
 const DRAWER: [Choice; 2] = [("drawer", "numa gaveta"), ("open", "sempre à mostra")];
 const BATTERY: [Choice; 2] = [("pill", "pílula"), ("icon", "ícone")];
-pub const CONTROLS: [Choice; 5] = [
+/// What the control group can hold, in the order a new one gets them.
+pub const CONTROLS: [Choice; 12] = [
     ("control-center", "central de controle"),
     ("network", "wi-fi"),
     ("bluetooth", "bluetooth"),
     ("volume", "som"),
+    ("mic", "microfone"),
+    ("brightness", "brilho"),
+    ("idle", "manter acordado"),
+    ("dnd", "não perturbe"),
+    ("wallpapers", "wallpapers"),
+    ("settings", "configurações"),
+    ("lock", "bloquear"),
     ("power", "energia"),
 ];
 

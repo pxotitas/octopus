@@ -260,6 +260,8 @@ pub struct Module {
     pub color: String,
     /// How big the module is drawn, 0.7 to 1.5.
     pub scale: f64,
+    /// The control group's drawer slides, whatever the bar's animations say.
+    pub motion: bool,
 }
 
 impl Default for Module {
@@ -273,6 +275,7 @@ impl Default for Module {
             items: Vec::new(),
             color: String::new(),
             scale: 1.0,
+            motion: true,
         }
     }
 }
