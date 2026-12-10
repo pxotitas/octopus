@@ -132,6 +132,9 @@ impl Kind {
     }
 }
 
+/// Room left around what a hugging shape holds, so it clears the dips.
+const HUG_ROOM: i32 = 14;
+
 mod imp {
     use super::*;
 
@@ -144,6 +147,9 @@ mod imp {
         pub fill: Cell<bool>,
         /// Text and glyphs may reach past the outline's dips.
         pub overflow: Cell<bool>,
+        /// Grows past `size` when what it holds is bigger, stretching the
+        /// outline to fit, instead of keeping it out.
+        pub hug: Cell<bool>,
         pub size: Cell<i32>,
         pub spin: RefCell<Option<gtk::TickCallbackId>>,
         pub tween: RefCell<Option<Rc<Tween>>>,
@@ -175,11 +181,16 @@ mod imp {
     }
 
     impl WidgetImpl for Shape {
-        /// Always its own size: what it holds is clipped to it, never asked
-        /// how big it would like to be (a picture would say its image's size).
-        fn measure(&self, _orientation: gtk::Orientation, _for_size: i32) -> (i32, i32, i32, i32) {
+        /// Its own size: what it holds is clipped to it, never asked how
+        /// big it would like to be (a picture would say its image's size),
+        /// unless it hugs its content.
+        fn measure(&self, orientation: gtk::Orientation, _for_size: i32) -> (i32, i32, i32, i32) {
             let size = self.size.get();
-            (size, size, -1, -1)
+            let child = self.obj().first_child().filter(|_| self.hug.get());
+            let Some(child) = child else { return (size, size, -1, -1) };
+            let (_, natural, _, _) = child.measure(orientation, -1);
+            let side = size.max(natural + HUG_ROOM);
+            (side, side, -1, -1)
         }
 
         fn size_allocate(&self, width: i32, height: i32, baseline: i32) {
@@ -213,7 +224,7 @@ mod imp {
                         builder.to_path()
                     } else {
                         let (lobes, depth, profile) = self.kind.get().params();
-                        outline(w, h, lobes, depth * self.depth.get(), self.angle.get(), profile)
+                        outline(w, h, lobes, depth * self.depth.get(), self.angle.get(), profile, self.hug.get())
                     };
                     *self.path.borrow_mut() = Some((key, path.clone()));
                     path
@@ -234,11 +245,14 @@ mod imp {
         }
     }
 
-    pub(super) fn outline(w: f32, h: f32, lobes: f64, depth: f64, angle: f64, profile: Profile) -> gsk::Path {
+    /// `stretch` fills a box that isn't square; otherwise the shape stays
+    /// round in the middle of it.
+    pub(super) fn outline(w: f32, h: f32, lobes: f64, depth: f64, angle: f64, profile: Profile, stretch: bool) -> gsk::Path {
         let (cx, cy) = (w as f64 / 2.0, h as f64 / 2.0);
         let radius = cx.min(cy);
+        let (sx, sy) = if stretch { (cx / radius, cy / radius) } else { (1.0, 1.0) };
         let builder = gsk::PathBuilder::new();
-        if depth <= 0.0005 {
+        if depth <= 0.0005 && !stretch {
             builder.add_circle(&graphene::Point::new(cx as f32, cy as f32), radius as f32);
             return builder.to_path();
         }
@@ -246,7 +260,7 @@ mod imp {
         for i in 0..STEPS {
             let t = i as f64 / STEPS as f64 * std::f64::consts::TAU;
             let r = radius * (1.0 + depth * profile.at(lobes * (t + angle))) / (1.0 + depth);
-            let (x, y) = ((cx + r * t.cos()) as f32, (cy + r * t.sin()) as f32);
+            let (x, y) = ((cx + r * t.cos() * sx) as f32, (cy + r * t.sin() * sy) as f32);
             if i == 0 {
                 builder.move_to(x, y);
             } else {
@@ -282,7 +296,7 @@ pub fn badge(icon: &str, on: bool) -> Shape {
 /// The outline of `kind` in a `w`×`h` box, for widgets that draw it themselves.
 pub fn path(kind: Kind, w: f32, h: f32, angle: f64) -> gsk::Path {
     let (lobes, depth, profile) = kind.params();
-    imp::outline(w, h, lobes, depth, angle, profile)
+    imp::outline(w, h, lobes, depth, angle, profile, false)
 }
 
 impl Shape {
@@ -298,6 +312,8 @@ impl Shape {
         shape.set_halign(gtk::Align::Center);
         shape.set_valign(gtk::Align::Center);
         if let Some(child) = child {
+            // a glyph or a word may reach into the dips; a picture is clipped
+            imp.overflow.set(child.is::<gtk::Label>());
             child.set_parent(&shape);
         }
         shape
@@ -308,6 +324,13 @@ impl Shape {
     pub fn set_overflow(&self, on: bool) {
         self.imp().overflow.set(on);
         self.queue_draw();
+    }
+
+    /// Grows to hold what it has, stretching the outline.
+    pub fn set_hug(&self, on: bool) {
+        if self.imp().hug.replace(on) != on {
+            self.queue_resize();
+        }
     }
 
     /// A new size, for both sides.
