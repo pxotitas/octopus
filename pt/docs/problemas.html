@@ -32,7 +32,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..600,0..1,0&display=block" rel="stylesheet">
-  <link rel="stylesheet" href="../../style.css?v=74fde18b">
+  <link rel="stylesheet" href="../../style.css?v=7c49fc4a">
 </head>
 <body>
 <header class="top">
@@ -62,8 +62,10 @@
   <article class="doc">
     <h1>quando algo quebra</h1>
     <p><strong>painéis não abrem / <code>octopus: … is the daemon running?</code></strong><br>o daemon caiu. rodar <code>GSK_RENDERER=gl octopus &amp;</code> num terminal mostra o erro.</p>
-<p><strong>a barra sumiu ou ficou estranha</strong><br><code>octopus reload</code> regera o config. se a waybar morreu: <code>waybar &amp;</code>.<br>erros de css aparecem rodando <code>waybar</code> num terminal.</p>
-<p><strong>a setinha da bandeja não aparece</strong><br>falta o <code>~/.cache/octopus/tray-arrow.so</code>. rodar o <code>install.sh</code> de novo<br>(precisa de <code>gcc</code> e <code>gtk3</code>). sem ele a barra usa o botão de texto.</p>
+<p><strong>a barra sumiu ou ficou estranha</strong><br>a barra é parte do daemon: <code>octopus reload</code> lê as configurações dela de novo,<br>e <code>octopus restart</code> reinicia o daemon inteiro. se a waybar ainda abre pelo seu<br>config do niri, tira essa linha.</p>
+<p><strong>falta um ícone na bandeja</strong><br>alguns apps se registram antes do ícone estar pronto; o octopus pergunta de<br>novo algumas vezes em três segundos. se um continuar com o ícone genérico, o<br>app não tem ícone no seu tema: rode ele num terminal pra ver o que ele pede.</p>
+<p><strong>segurando a tecla de volume ou de brilho</strong><br>as teclas repetem no máximo dez vezes por segundo (<code>cooldown-ms</code> no<br><code>niri.kdl</code>), por mais rápido que o teclado repita; mutar e tocar não repetem.</p>
+<p><strong>o daemon usa mais memória com o tempo</strong><br>painéis fechados há 45 segundos devolvem a superfície deles, então abrir<br>vários não vai somando. a central de controle e o dash ficam prontos de<br>propósito.</p>
 <p><strong>tela travada no bloqueio</strong><br>Ctrl+Alt+F2, entrar, e <code>pkill -x octopus</code>. o niri continua bloqueado até<br>um bloqueio novo destravar: <code>niri msg action spawn -- octopus</code> e depois<br><code>octopus lock</code> de novo, ou sair da sessão.</p>
 <p><strong>cores não mudam</strong><br>ver se o matuwall tem <code>on_apply = [&quot;octopus-theme {path}&quot;]</code> e se<br><code>~/.local/bin/octopus-theme</code> existe.</p>
 <p><strong>recompilar</strong></p>

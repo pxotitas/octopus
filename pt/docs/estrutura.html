@@ -32,7 +32,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..600,0..1,0&display=block" rel="stylesheet">
-  <link rel="stylesheet" href="../../style.css?v=74fde18b">
+  <link rel="stylesheet" href="../../style.css?v=7c49fc4a">
 </head>
 <body>
 <header class="top">
@@ -70,7 +70,7 @@
 │   │   ├── shell.rs      junta tudo: cria os painéis e responde aos comandos
 │   │   ├── popup.rs      janelas de layer que abrem e fecham animadas
 │   │   ├── lazy.rs       painéis montados só ao abrir e soltos depois
-│   │   ├── bar.rs        gera o config da Waybar a partir do octopus.toml
+│   │   ├── bar/          a barra: um arquivo por módulo em widgets/, o catálogo em modules.rs
 │   │   ├── i18n.rs       português → inglês
 │   │   ├── panels/       um arquivo por painel (control center, dash, menus…)
 │   │   ├── launcher/     o spotlight (apps, calculadora, arquivos, lembretes)
@@ -80,17 +80,17 @@
 │   │   ├── services/     o sistema por trás (áudio, rede, mídia, niri, lembretes…)
 │   │   └── widgets/      peças reaproveitadas (shapes, animação, sliders…)
 │   └── style/octopus.css o CSS embutido no binário
-├── waybar/           style.css, tray-arrow.c (o botão da bandeja animado)
 ├── scripts/          tema, bateria, clima, letras, emoji, rofi, matuwall, localsend
-├── matugen/          templates de cor (companion, waybar, fuzzel, rofi, matuwall)
+├── assets/           o logo, os logos das distros (distros/, do simple-icons) e os .desktop
+├── matugen/          templates de cor (companion, fuzzel, rofi, matuwall)
 ├── rofi/config.rasi  o rofi do Mod+D (o theme.rasi é gerado)
 ├── niri.kdl          autostart e atalhos, incluído no config do niri
 ├── octopus.toml      as configurações (a janela de configurações escreve aqui)
 ├── LICENSE           gpl-3.0
 └── NOTICE.md         o que veio do impasto e do velatura</code></pre>
 <h2 id="fora-do-repo">fora do repo</h2>
-<div class="table"><table><thead><tr><th>caminho</th><th>o quê</th></tr></thead><tbody><tr><td><code>~/.local/bin/octopus</code></td><td>o binário instalado</td></tr><tr><td><code>~/.local/bin/octopus-theme</code></td><td>link pro <code>scripts/theme.sh</code> (o matuwall chama)</td></tr><tr><td><code>~/.config/waybar</code></td><td>link pra <code>~/.config/octopus/waybar</code></td></tr><tr><td><code>~/.cache/octopus/target</code></td><td>build do rust</td></tr><tr><td><code>~/.cache/octopus/tray-arrow.so</code></td><td>o módulo da bandeja compilado</td></tr><tr><td><code>~/.cache/octopus/</code></td><td>miniaturas de wallpaper, capas, emojis</td></tr><tr><td><code>~/.local/state/octopus/</code></td><td>modo de cor, apps mais abertos, letras em cache</td></tr></tbody></table></div>
-<p>arquivos gerados (não editar, estão no <code>.gitignore</code>): <code>colors.css</code>, <code>waybar/colors.css</code>, <code>waybar/layout.css</code>, <code>rofi/theme.rasi</code>.</p>
+<div class="table"><table><thead><tr><th>caminho</th><th>o quê</th></tr></thead><tbody><tr><td><code>~/.local/bin/octopus</code></td><td>o binário instalado</td></tr><tr><td><code>~/.local/bin/octopus-theme</code></td><td>link pro <code>scripts/theme.sh</code> (o matuwall chama)</td></tr><tr><td><code>~/.cache/octopus/target</code></td><td>build do rust</td></tr><tr><td><code>~/.cache/octopus/art/</code></td><td>os logos nas cores da paleta</td></tr><tr><td><code>~/.cache/octopus/</code></td><td>miniaturas de wallpaper, capas, emojis</td></tr><tr><td><code>~/.local/state/octopus/</code></td><td>modo de cor, apps mais abertos, letras em cache</td></tr></tbody></table></div>
+<p>arquivos gerados (não editar, estão no <code>.gitignore</code>): <code>colors.css</code>, <code>rofi/theme.rasi</code>.</p>
     <p class="edit"><a href="https://github.com/pxotitas/octopus/blob/pt-br/docs/estrutura.md">editar essa página no github</a></p>
   </article>
 </div>

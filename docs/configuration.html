@@ -32,7 +32,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..600,0..1,0&display=block" rel="stylesheet">
-  <link rel="stylesheet" href="../style.css?v=74fde18b">
+  <link rel="stylesheet" href="../style.css?v=7c49fc4a">
 </head>
 <body>
 <header class="top">
@@ -64,16 +64,16 @@
     <p>almost everything can be changed from the settings window (Mod+Comma, or <code>octopus settings</code>). it writes to <code>~/.config/octopus/octopus.toml</code>, which you can also edit by hand.</p>
 <h2 id="the-settings-window">the settings window</h2>
 <p>a tree on the left: five big categories, each with its branches.</p>
-<ul><li><strong>look</strong>: colors (mode, palette style, contrast) and language</li><li><strong>bar</strong>: the editor, presets, shape and anchoring</li><li><strong>panels</strong>: dash, notifications, weather, music and calendar</li><li><strong>panels</strong>: also the control center and the reminders</li><li><strong>desktop</strong>: widgets (with each one's options) and the dock</li><li><strong>system</strong>: lock screen and about</li></ul>
+<ul><li><strong>look</strong>: colors (mode, palette style, contrast) and language</li><li><strong>bar</strong>: the editor, presets, shape and anchoring</li><li><strong>panels</strong>: dash, notifications, weather, music and calendar</li><li><strong>panels</strong>: also the control center and the reminders</li><li><strong>desktop</strong>: the wallpaper (awww's options, changing it by itself), widgets (with each one's options) and the dock</li><li><strong>system</strong>: lock screen and about</li></ul>
 <p><code>octopus settings bar/editor</code> (or just <code>octopus settings bar</code>) opens straight on a page. changes wait in a draft until you press <strong>apply</strong>. the gear at the foot of the dash's rail opens it too.</p>
 <h2 id="the-bar-editor">the bar editor</h2>
 <p>the bar drawn as it will look. tap a module to change it in the inspector beside it (place, look, behavior); drag it to another spot, or onto <strong>drop here to remove</strong> to take it out.</p>
 <p>the <strong>+ add</strong> under the bar opens a menu with two things:</p>
 <ul><li><strong>add module</strong>: the catalog, in the inspector's place. search, filter by kind (essentials, system, audio and media, shortcuts, yours), pick the part of the bar, then click a card or drag it onto the bar.</li><li><strong>make module</strong>: a window that builds one of your own, with the module drawn live in a little bar while you fill it in.</li></ul>
-<div class="table"><table><thead><tr><th>module</th><th>what it is</th><th>options</th></tr></thead><tbody><tr><td><code>logo</code></td><td>opens the launcher</td><td>the octopus, your distro or a symbol; what a click opens; background and shape</td></tr><tr><td><code>workspaces</code></td><td>niri's workspaces</td><td>dots, numbers, pills, squares or lines</td></tr><tr><td><code>clock</code></td><td>hours over minutes; opens the dash</td><td>24 or 12 hours, background and shape (the bun too)</td></tr><tr><td><code>tray</code></td><td>background apps</td><td></td></tr><tr><td><code>battery</code></td><td>a pill that fills up, with a bolt while charging</td><td>show the percentage</td></tr><tr><td><code>controls</code></td><td>control center, wi-fi, bluetooth, sound, power</td><td>which buttons, in a drawer or always shown</td></tr><tr><td><code>cpu</code>, <code>memory</code>, <code>temperature</code></td><td>usage and heat</td><td>show the value, background, corners</td></tr><tr><td><code>brightness</code>, <code>volume</code></td><td>scroll to change</td><td>show the value, background, corners</td></tr><tr><td><code>idle</code></td><td>keeps the screen awake</td><td>background, corners</td></tr><tr><td><code>media</code></td><td>play and pause</td><td>background, corners</td></tr><tr><td><code>notifications</code>, <code>power</code></td><td>shortcuts</td><td>background, corners</td></tr></tbody></table></div>
+<div class="table"><table><thead><tr><th>module</th><th>what it is</th><th>options</th></tr></thead><tbody><tr><td><code>logo</code></td><td>opens the launcher</td><td>the octopus, your distro or a symbol; what a click opens; background and shape</td></tr><tr><td><code>workspaces</code></td><td>niri's workspaces</td><td>dots, numbers, pills, squares or lines</td></tr><tr><td><code>clock</code></td><td>hours over minutes; opens the dash</td><td>24 or 12 hours, background and shape (the bun too)</td></tr><tr><td><code>tray</code></td><td>background apps</td><td></td></tr><tr><td><code>battery</code></td><td>a pill that fills up, with a bolt while charging</td><td>show the percentage</td></tr><tr><td><code>controls</code></td><td>control center, wi-fi, bluetooth, sound, mic, brightness, keep awake, do not disturb, wallpapers, settings, lock, power</td><td>which buttons and their order, in a drawer or always shown, and whether the drawer slides out (even with the bar's animations off)</td></tr><tr><td><code>cpu</code>, <code>memory</code>, <code>temperature</code>, <code>disk</code></td><td>usage and heat</td><td>show the value, background, corners</td></tr><tr><td><code>netspeed</code>, <code>uptime</code></td><td>how fast things come down; how long it has been on</td><td>show the value, background, corners</td></tr><tr><td><code>keyboard</code></td><td>the layout niri has on; a click switches it</td><td>show two letters of its name</td></tr><tr><td><code>brightness</code>, <code>volume</code></td><td>scroll to change</td><td>show the value, background, corners</td></tr><tr><td><code>idle</code></td><td>keeps the screen awake</td><td>background, corners</td></tr><tr><td><code>media</code></td><td>play and pause</td><td>background, corners</td></tr><tr><td><code>notifications</code>, <code>spotlight</code>, <code>overview</code>, <code>screenshot</code>, <code>files</code>, <code>reminders</code>, <code>power</code>…</td><td>shortcuts</td><td>background, corners</td></tr><tr><td><code>divider</code></td><td>a short line between groups</td><td>color</td></tr></tbody></table></div>
 <p>the <strong>shape</strong> behind a module is either rounded corners (pill, rounded, square) or any m3 shape: cookies, clovers, flower, sunny, burst… drawn in the theme's colors, and drawn again when the wallpaper changes. <strong>module presets</strong> set the background and the shape in one tap.</p>
 <p>a module of your own has a name, a material symbol (search them, or type any name), what it shows (just the icon, or the icon and a value from a command, with a <strong>test</strong> button and how often it runs), a command for the click and a look. <strong>edit module</strong> in the inspector opens the same window.</p>
-<p><strong>presets</strong> sets the whole bar at once: default, minimal, monitor, music and<br>focus. <strong>anchoring</strong> chooses the side, the layer (below, on top, or over<br>everything), whether windows keep out of its way, and the gaps to the edges.<br>the bar changes when you apply, without restarting.</p>
+<p><strong>presets</strong> sets the whole bar at once: default, minimal, monitor, music and<br>focus. <strong>shape</strong> picks the width, the spacing and the style: floating, flush<br>(against the edge with concave corners) or <strong>islands</strong>, where the top, the<br>middle and the bottom each get a card of their own. islands can float, hang<br>the middle one from the edge like a <strong>notch</strong>, or hang all of them, each with<br>concave corners where it meets the edge. <strong>anchoring</strong> chooses the side, the layer (below, on top, or over<br>everything), whether windows keep out of its way, and the gaps to the edges.<br>the bar changes when you apply, without restarting.</p>
 <h2 id="octopus-toml">octopus.toml</h2>
 <pre><code class="language-toml">language = &quot;auto&quot;          # auto follows LANG; &quot;pt&quot; or &quot;en&quot;
 
@@ -91,7 +91,8 @@ exclusive = true           # windows keep out of its way
 margin_top = 8             # gaps to the edges, when floating
 margin_bottom = 8
 margin_edge = 8
-style = &quot;floating&quot;         # or &quot;flush&quot;: against the edge, concave corners
+style = &quot;floating&quot;         # &quot;flush&quot;: against the edge, concave corners; &quot;islands&quot;
+islands = &quot;notch&quot;          # with islands: &quot;float&quot;, &quot;notch&quot; (the middle hangs) or &quot;attached&quot;
 top = [&quot;logo&quot;, &quot;workspaces&quot;]
 center = [&quot;clock&quot;]
 bottom = [&quot;tray&quot;, &quot;battery&quot;, &quot;controls&quot;]
@@ -100,11 +101,13 @@ bottom = [&quot;tray&quot;, &quot;battery&quot;, &quot;controls&quot;]
 background = &quot;primary&quot;     # none, tonal, primary, surface
 shape = &quot;bun&quot;              # bun (clock only), round, soft, square, or an m3 shape:
                            # cookie4…12, clover4, clover8, flower, sunny, burst…
-variant = &quot;24h&quot;            # the module&#x27;s own: 12h; for the logo &quot;octopus&quot;, &quot;arch&quot;, &quot;pets&quot;…;
+variant = &quot;24h&quot;            # the module&#x27;s own: 12h; for the logo &quot;auto&quot; (your distro),
+                           # &quot;octopus&quot;, &quot;arch&quot;, &quot;nixos&quot;, &quot;fedora&quot;, &quot;cachyos&quot;, &quot;pets&quot;…;
                            # for workspaces dots, numbers, pills, squares, bars
 text = false               # the value under the icon
 action = &quot;&quot;                # the logo: launcher, spotlight or dash
-items = []                 # the controls&#x27; buttons
+items = []                 # the controls&#x27; buttons, in order
+motion = true              # the controls&#x27; drawer slides out, button by button
 
 [[bar.custom]]             # a module of your own; put &quot;user-1&quot; in top/center/bottom
 id = &quot;user-1&quot;
@@ -113,6 +116,26 @@ icon = &quot;timer&quot;             # a material symbol
 exec = &quot;uptime -p&quot;         # its output is the value (turn on text)
 interval = 60
 click = &quot;&quot;
+
+[wallpaper]                # how awww puts it on: every option of `awww img`
+folder = &quot;&quot;                # empty: matuwall&#x27;s folder
+transition = &quot;grow&quot;        # simple, fade, left, right, top, bottom, wipe, wave, grow,
+                           # center, any, outer, random, none
+duration = 0.8             # seconds
+fps = 60
+step = 90                  # 1 to 255
+angle = 45                 # wipe and wave
+position = &quot;center&quot;        # where grow and outer start
+bezier = &quot;.54,0,.34,.99&quot;
+wave = &quot;20,20&quot;
+invert_y = false
+resize = &quot;crop&quot;            # crop, fit, stretch, no
+gravity = &quot;center&quot;         # what stays when cropping
+fill = &quot;000000&quot;            # around a picture that doesn&#x27;t cover the screen
+filter = &quot;Lanczos3&quot;        # Nearest, Bilinear, CatmullRom, Mitchell, Lanczos3
+rotate = 0                 # minutes between changes; 0 never
+shuffle = true
+recolor = true             # the palette follows the picture
 
 [dash]
 page = &quot;overview&quot;          # or media, weather, wallpapers

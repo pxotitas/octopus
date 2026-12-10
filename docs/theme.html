@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>theme · octopus</title>
-  <meta name="description" content="the companion and waybar notice the new colors.css and reload on their own.">
+  <meta name="description" content="the companion notices the new colors.css and reloads on its own, the bar and the logos with it.">
   <link rel="canonical" href="https://pxotitas.github.io/octopus/docs/theme.html">
   <meta name="author" content="pxotitas">
   <meta name="theme-color" content="#fdfbef" media="(prefers-color-scheme: light)">
@@ -12,7 +12,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="octopus">
   <meta property="og:title" content="theme · octopus">
-  <meta property="og:description" content="the companion and waybar notice the new colors.css and reload on their own.">
+  <meta property="og:description" content="the companion notices the new colors.css and reloads on its own, the bar and the logos with it.">
   <meta property="og:url" content="https://pxotitas.github.io/octopus/docs/theme.html">
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="pt_BR">
@@ -22,7 +22,7 @@
   <meta property="og:image:alt" content="octopus: a vertical bar, the dash and desktop widgets in the wallpaper's colors">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="theme · octopus">
-  <meta name="twitter:description" content="the companion and waybar notice the new colors.css and reload on their own.">
+  <meta name="twitter:description" content="the companion notices the new colors.css and reloads on its own, the bar and the logos with it.">
   <meta name="twitter:image" content="https://pxotitas.github.io/octopus/assets/banner.png">
   <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
@@ -32,7 +32,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..600,0..1,0&display=block" rel="stylesheet">
-  <link rel="stylesheet" href="../style.css?v=74fde18b">
+  <link rel="stylesheet" href="../style.css?v=7c49fc4a">
 </head>
 <body>
 <header class="top">
@@ -61,8 +61,8 @@
   </aside>
   <article class="doc">
     <h1>theme</h1>
-    <ol><li>matuwall (or the dash's wallpapers tab) sets the image with <code>awww</code>.</li><li>then it runs <code>octopus-theme &lt;image&gt;</code> (= <code>scripts/theme.sh</code>).</li><li><code>theme.sh</code> reads the mode from <code>~/.local/state/octopus/mode</code> (<code>light</code>, <code>dark</code> or <code>auto</code>; on auto it asks <code>octopus luma</code>).</li><li>matugen makes the colors with <code>matugen/config.toml</code>: companion, waybar, fuzzel, rofi and matuwall.</li><li>then it runs your <code>~/.config/matugen/config.toml</code>, for the rest of the system.</li></ol>
-<p>the companion and waybar notice the new <code>colors.css</code> and reload on their own.</p>
+    <ol><li>matuwall (or the dash's wallpapers tab) sets the image with <code>awww</code>.</li><li>then it runs <code>octopus-theme &lt;image&gt;</code> (= <code>scripts/theme.sh</code>).</li><li><code>theme.sh</code> reads the mode from <code>~/.local/state/octopus/mode</code> (<code>light</code>, <code>dark</code> or <code>auto</code>; on auto it asks <code>octopus luma</code>).</li><li>matugen makes the colors with <code>matugen/config.toml</code>: companion, fuzzel, rofi and matuwall.</li><li>then it runs your <code>~/.config/matugen/config.toml</code>, for the rest of the system.</li></ol>
+<p>the companion notices the new <code>colors.css</code> and reloads on its own, the bar and the logos with it.</p>
 <p>to switch the mode: the theme tile in the control center, or settings → appearance.</p>
     <p class="edit"><a href="https://github.com/pxotitas/octopus/blob/eng/docs/theme.md">edit this page on github</a></p>
   </article>
