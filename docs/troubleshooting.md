@@ -30,6 +30,10 @@ again, or log out.
 check that matuwall has `on_apply = ["octopus-theme {path}"]` and that
 `~/.local/bin/octopus-theme` exists.
 
+**where the logs are**
+the daemon writes to `~/.local/state/octopus/octopus.log`, not to the
+terminal it was started from: `tail -f ~/.local/state/octopus/octopus.log`.
+
 **recompile**
 ```
 cd ~/.config/octopus && ./install.sh
