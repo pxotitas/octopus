@@ -180,6 +180,7 @@ pub fn module(id: &str, m: &Module, bar: &Bar) -> gtk::Box {
     if let Some(kind) = Kind::from_name(&m.shape) {
         let size = if id == "clock" { 44 } else { 36 };
         let shape = Shape::new(kind, size, true, Some(&inside));
+        shape.set_overflow(true);
         shape.add_css_class("pm-shape");
         shape.add_css_class(&format!("bg-{background}"));
         item.add_css_class("shaped");
