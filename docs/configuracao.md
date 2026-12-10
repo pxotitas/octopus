@@ -36,7 +36,7 @@ o **+ adicionar** embaixo da barra abre um menu com duas coisas:
 |---|---|---|
 | `logo` | abre o launcher | o octopus, a sua distro ou um símbolo; o que o clique abre; fundo e forma |
 | `workspaces` | os workspaces do niri | pontos, números, pílulas, quadrados ou traços |
-| `clock` | horas sobre minutos; abre o dash | 24 ou 12 horas, fundo e forma (o bun também) |
+| `clock` | horas sobre minutos, e a data se quiser; abre o dash | 24 ou 12 horas, a data (dia e mês, dia da semana ou os dois), fundo e forma (o bun também) |
 | `tray` | apps em segundo plano | |
 | `battery` | uma pílula que enche, com um raio carregando | mostrar a porcentagem |
 | `controls` | central de controle, wi-fi, bluetooth, som, microfone, brilho, manter acordado, não perturbe, wallpapers, configurações, bloquear, energia | quais botões e em que ordem, numa gaveta ou sempre à mostra, e se a gaveta desliza (mesmo com as animações da barra desligadas) |
@@ -61,13 +61,19 @@ comando pro clique e um visual. **editar módulo** no inspetor abre a mesma
 janela.
 
 **presets** troca a barra inteira de uma vez: padrão, mínima, monitor, música
-e foco. **forma** escolhe a largura, o espaçamento e o estilo: flutuante,
-encostada (na borda, com cantos côncavos) ou **ilhas**, onde topo, meio e base
-ganham cada um o seu card. as ilhas podem ficar soltas, pendurar a do meio na
-borda como um **notch**, ou pendurar todas, cada uma com cantos côncavos onde
-encosta na borda. **ancoragem** escolhe o lado, a camada (embaixo, em cima, ou por cima
-de tudo), se as janelas saem da frente dela, e a distância das bordas. a
-barra muda ao aplicar, sem reiniciar.
+e foco. **forma** escolhe a largura, o espaçamento e o estilo: flutuante ou
+encostada (na borda, com cantos côncavos). encostada com a altura **ilha**
+fica pendurada no meio da lateral, como um notch. **ancoragem** escolhe o
+lado, a camada (embaixo, em cima, ou por cima de tudo), se as janelas saem da
+frente dela, a distância das bordas, e **painéis colados**: a central de
+controle, o dash, wi-fi, bluetooth, som e a bandeja nascem da barra, unidos
+a ela por cantos côncavos (os launchers, emoji, clipboard e energia ficam no
+lugar de sempre). a barra muda ao aplicar, sem reiniciar.
+
+todo módulo também tem **abrir no hover**: parar o ponteiro em cima faz o
+mesmo que clicar, e um painel que o clique alternaria só abre. um módulo num
+shape m3 estica o shape quando o que ele mostra é mais alto, como o relógio
+com a data.
 
 ## octopus.toml
 
@@ -88,8 +94,8 @@ exclusive = true           # as janelas não passam por baixo
 margin_top = 8             # distância das bordas, flutuando
 margin_bottom = 8
 margin_edge = 8
-style = "floating"         # "flush": encostada na borda, cantos côncavos; "islands"
-islands = "notch"          # com ilhas: "float", "notch" (a do meio pendurada) ou "attached"
+style = "floating"         # ou "flush": encostada na borda, cantos côncavos
+attached_panels = false    # os painéis da barra nascem dela
 top = ["logo", "workspaces"]
 center = ["clock"]
 bottom = ["tray", "battery", "controls"]
@@ -102,6 +108,8 @@ variant = "24h"            # a escolha do módulo: 12h; pro logo "auto" (a sua d
                            # "octopus", "arch", "nixos", "fedora", "cachyos", "pets"…;
                            # pros workspaces dots, numbers, pills, squares, bars
 text = false               # o valor embaixo do ícone
+date = ""                  # a data do relógio: "day", "weekday" ou "full"
+hover = false              # parar o ponteiro em cima faz o mesmo que clicar
 action = ""                # o logo: launcher, spotlight ou dash
 items = []                 # os botões dos controles, na ordem
 motion = true              # a gaveta dos controles desliza, botão por botão
