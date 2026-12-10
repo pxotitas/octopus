@@ -8,45 +8,16 @@ use gtk::{gdk, gio, glib};
 
 use crate::exec;
 use crate::i18n::t;
+use crate::services::wallpaper;
 
 const THUMB: i32 = 320;
-const KINDS: [&str; 6] = ["jpg", "jpeg", "png", "webp", "gif", "bmp"];
 
 /// The dash's wallpaper picker: Matuwall's folder as a grid of thumbnails
-/// (made once and kept in the cache), applied with awww and then themed.
+/// (made once and kept in the cache), put on as the settings say.
 pub struct Wallpapers {
     pub root: gtk::Box,
     store: gtk::StringList,
     selection: gtk::SingleSelection,
-}
-
-/// Matuwall's folder, or the usual places.
-fn folder() -> PathBuf {
-    let home = glib::home_dir();
-    let configured = std::fs::read_to_string(home.join(".config/matuwall/config.toml"))
-        .ok()
-        .and_then(|text| {
-            text.lines().find_map(|line| {
-                let (key, value) = line.split_once('=')?;
-                (key.trim() == "directory").then(|| value.trim().trim_matches('"').to_owned())
-            })
-        });
-    if let Some(dir) = configured {
-        return match dir.strip_prefix("~/") {
-            Some(rest) => home.join(rest),
-            None => PathBuf::from(dir),
-        };
-    }
-    [
-        "Imagens/wallpapers",
-        "Pictures/wallpapers",
-        "Pictures",
-        "Imagens",
-    ]
-    .iter()
-    .map(|p| home.join(p))
-    .find(|p| p.is_dir())
-    .unwrap_or(home)
 }
 
 fn thumb_path(path: &Path) -> PathBuf {
@@ -62,7 +33,7 @@ fn thumb_path(path: &Path) -> PathBuf {
 
 /// Makes the thumbnail if it is not cached yet. Blocks; run it off the
 /// main thread.
-fn thumbnail(path: &Path) -> Option<PathBuf> {
+pub fn thumbnail(path: &Path) -> Option<PathBuf> {
     let thumb = thumb_path(path);
     if thumb.exists() {
         return Some(thumb);
@@ -71,24 +42,6 @@ fn thumbnail(path: &Path) -> Option<PathBuf> {
     std::fs::create_dir_all(thumb.parent()?).ok()?;
     pixbuf.savev(&thumb, "png", &[]).ok()?;
     Some(thumb)
-}
-
-fn current() -> String {
-    std::process::Command::new("awww")
-        .arg("query")
-        .output()
-        .ok()
-        .and_then(|o| {
-            String::from_utf8_lossy(&o.stdout)
-                .lines()
-                .find_map(|l| l.split("image: ").nth(1).map(|p| p.trim().to_owned()))
-        })
-        .unwrap_or_default()
-}
-
-fn apply(path: &str) {
-    let script = "awww img --transition-type grow --transition-fps 60 --transition-duration 0.8 \"$1\" && exec \"$HOME/.config/octopus/scripts/theme.sh\" \"$1\"";
-    exec::spawn("sh", &["-c", script, "sh", path]);
 }
 
 impl Wallpapers {
@@ -116,7 +69,7 @@ impl Wallpapers {
         let selection = gtk::SingleSelection::new(Some(filtered));
         selection.set_autoselect(false);
 
-        let active = Rc::new(RefCell::new(current()));
+        let active = Rc::new(RefCell::new(wallpaper::current()));
         let factory = gtk::SignalListItemFactory::new();
         factory.connect_setup(|_, item| {
             let frame = gtk::Overlay::new();
@@ -224,7 +177,7 @@ impl Wallpapers {
             else {
                 return;
             };
-            apply(&path);
+            wallpaper::apply(&path);
             *active.borrow_mut() = path;
             let model = grid.model();
             if let Some(model) = model {
@@ -236,22 +189,7 @@ impl Wallpapers {
     }
 
     fn load(&self) {
-        let dir = folder();
-        let mut files: Vec<String> = std::fs::read_dir(&dir)
-            .map(|entries| {
-                entries
-                    .flatten()
-                    .map(|e| e.path())
-                    .filter(|p| {
-                        p.extension()
-                            .and_then(|e| e.to_str())
-                            .is_some_and(|e| KINDS.contains(&e.to_lowercase().as_str()))
-                    })
-                    .map(|p| p.to_string_lossy().into_owned())
-                    .collect()
-            })
-            .unwrap_or_default();
-        files.sort();
+        let files = wallpaper::list();
         let refs: Vec<&str> = files.iter().map(String::as_str).collect();
         self.store.splice(0, self.store.n_items(), &refs);
     }
