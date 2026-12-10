@@ -37,7 +37,7 @@ the **+ add** under the bar opens a menu with two things:
 |---|---|---|
 | `logo` | opens the launcher | the octopus, your distro or a symbol; what a click opens; background and shape |
 | `workspaces` | niri's workspaces | dots, numbers, pills, squares or lines |
-| `clock` | hours over minutes; opens the dash | 24 or 12 hours, background and shape (the bun too) |
+| `clock` | hours over minutes, and the date if you like; opens the dash | 24 or 12 hours, the date (day and month, weekday or both), background and shape (the bun too) |
 | `tray` | background apps | |
 | `battery` | a pill that fills up, with a bolt while charging | show the percentage |
 | `controls` | control center, wi-fi, bluetooth, sound, mic, brightness, keep awake, do not disturb, wallpapers, settings, lock, power | which buttons and their order, in a drawer or always shown, and whether the drawer slides out (even with the bar's animations off) |
@@ -61,13 +61,20 @@ command, with a **test** button and how often it runs), a command for the
 click and a look. **edit module** in the inspector opens the same window.
 
 **presets** sets the whole bar at once: default, minimal, monitor, music and
-focus. **shape** picks the width, the spacing and the style: floating, flush
-(against the edge with concave corners) or **islands**, where the top, the
-middle and the bottom each get a card of their own. islands can float, hang
-the middle one from the edge like a **notch**, or hang all of them, each with
-concave corners where it meets the edge. **anchoring** chooses the side, the layer (below, on top, or over
-everything), whether windows keep out of its way, and the gaps to the edges.
-the bar changes when you apply, without restarting.
+focus. **shape** picks the width, the spacing and the style: floating or
+flush (against the edge with concave corners). flush with the **fit** height
+hangs from the middle of the side like a notch. **anchoring** chooses the
+side, the layer (below, on top, or over everything), whether windows keep
+out of its way, the gaps to the edges, and **attached panels**: the control
+center, the dash, wi-fi, bluetooth, sound and the tray then grow out of the
+bar, joined to it by concave corners (the launchers, emoji, clipboard and
+power keep their own place). the bar changes when you apply, without
+restarting.
+
+every module also has **open on hover**: resting the pointer on it does what
+a click does, and a panel it would toggle only opens. a module on an m3 shape
+stretches the shape when what it shows is taller, like the clock with its
+date.
 
 ## octopus.toml
 
@@ -88,8 +95,8 @@ exclusive = true           # windows keep out of its way
 margin_top = 8             # gaps to the edges, when floating
 margin_bottom = 8
 margin_edge = 8
-style = "floating"         # "flush": against the edge, concave corners; "islands"
-islands = "notch"          # with islands: "float", "notch" (the middle hangs) or "attached"
+style = "floating"         # or "flush": against the edge, concave corners
+attached_panels = false    # the bar's panels grow out of it
 top = ["logo", "workspaces"]
 center = ["clock"]
 bottom = ["tray", "battery", "controls"]
@@ -102,6 +109,8 @@ variant = "24h"            # the module's own: 12h; for the logo "auto" (your di
                            # "octopus", "arch", "nixos", "fedora", "cachyos", "pets"…;
                            # for workspaces dots, numbers, pills, squares, bars
 text = false               # the value under the icon
+date = ""                  # the clock's date: "day", "weekday" or "full"
+hover = false              # resting the pointer does what a click does
 action = ""                # the logo: launcher, spotlight or dash
 items = []                 # the controls' buttons, in order
 motion = true              # the controls' drawer slides out, button by button
