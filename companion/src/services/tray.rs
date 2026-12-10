@@ -33,6 +33,22 @@ impl Item {
     fn key(&self) -> String {
         format!("{}{}", self.bus, self.path)
     }
+
+    pub fn has_icon(&self) -> bool {
+        !self.icon_name.is_empty() || self.pixmap.is_some()
+    }
+}
+
+/// A proxy that asks every time: items announce changes with NewIcon and
+/// friends, never PropertiesChanged, so a cache would keep the first answer.
+async fn item_proxy(connection: &zbus::Connection, bus: &str, path: &str) -> zbus::Result<zbus::Proxy<'static>> {
+    zbus::proxy::Builder::new(connection)
+        .destination(bus.to_owned())?
+        .path(path.to_owned())?
+        .interface(ITEM)?
+        .cache_properties(zbus::proxy::CacheProperties::No)
+        .build()
+        .await
 }
 
 #[derive(Clone, Debug, Default)]
@@ -99,11 +115,19 @@ impl Tray {
         };
         let weak = Rc::downgrade(self);
         glib::spawn_future_local(async move {
-            let Ok(proxy) = zbus::Proxy::new(&connection, bus.clone(), path.clone(), ITEM).await
-            else {
+            let Ok(proxy) = item_proxy(&connection, &bus, &path).await else {
                 return;
             };
-            let item = read(&proxy, &bus, &path).await;
+            // apps often register before their item answers: read again a
+            // few times until it has something to show
+            let mut item = read(&proxy, &bus, &path).await;
+            for wait in [300, 900, 2400] {
+                if item.has_icon() {
+                    break;
+                }
+                glib::timeout_future(std::time::Duration::from_millis(wait)).await;
+                item = read(&proxy, &bus, &path).await;
+            }
             let Some(tray) = weak.upgrade() else { return };
             tray.items.update(|items| {
                 items.retain(|i| i.key() != item.key());
@@ -145,9 +169,7 @@ impl Tray {
         let Some(connection) = self.connection() else {
             return false;
         };
-        let Ok(proxy) =
-            zbus::Proxy::new(&connection, item.bus.clone(), item.path.clone(), ITEM).await
-        else {
+        let Ok(proxy) = item_proxy(&connection, &item.bus, &item.path).await else {
             return false;
         };
         proxy.call_method("Activate", &(0i32, 0i32)).await.is_ok() || item.menu.is_none()
@@ -159,7 +181,7 @@ impl Tray {
         };
         let item = item.clone();
         glib::spawn_future_local(async move {
-            if let Ok(proxy) = zbus::Proxy::new(&connection, item.bus, item.path, ITEM).await {
+            if let Ok(proxy) = item_proxy(&connection, &item.bus, &item.path).await {
                 let _ = proxy.call_method("SecondaryActivate", &(0i32, 0i32)).await;
             }
         });
@@ -210,7 +232,12 @@ async fn read(proxy: &zbus::Proxy<'_>, bus: &str, path: &str) -> Item {
         .get_property::<Vec<(i32, i32, Vec<u8>)>>("IconPixmap")
         .await
         .ok()
-        .and_then(|list| list.into_iter().max_by_key(|(w, h, _)| w * h));
+        .and_then(|list| {
+            // a pixmap whose bytes do not add up would crash the texture
+            list.into_iter()
+                .filter(|(w, h, data)| *w > 0 && *h > 0 && data.len() == (*w as usize) * (*h as usize) * 4)
+                .max_by_key(|(w, h, _)| w * h)
+        });
     let raw = if title.is_empty() { id } else { title };
     Item {
         bus: bus.to_owned(),
