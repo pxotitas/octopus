@@ -73,7 +73,8 @@ octopus dnd                não perturbe
 octopus desktop arrange    organizar os widgets da área de trabalho
 octopus lock               bloquear
 octopus close              fecha qualquer painel
-octopus reload             regera o config da Waybar
+octopus reload             lê de novo as configurações da barra
+octopus wallpaper next     o próximo wallpaper da pasta
 octopus restart            reinicia o daemon (o idioma e a dock precisam)
 octopus luma <imagem>      diz se a imagem é dark ou light
 ```
