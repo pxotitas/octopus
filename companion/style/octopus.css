@@ -1362,6 +1362,36 @@ button.settings-action.danger label {
   background: alpha(@primary, 0.12);
 }
 
+/* islands: the column goes, each zone is its own card */
+.bar-preview.islands {
+  background: none;
+  padding: 0;
+}
+
+.bar-preview.islands .preview-zone.preview-island {
+  background: @surface_container;
+  border-radius: 18px;
+  padding: 6px 0;
+  margin: 4px 0;
+}
+
+.bar-preview.islands .preview-zone.preview-island.attached {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.bar-preview.islands.right .preview-zone.preview-island.attached {
+  border-radius: 18px 0 0 18px;
+}
+
+.bar-preview.islands .preview-zone.preview-island.empty {
+  background: none;
+}
+
+.bar-preview.islands .preview-zone.drop-hover {
+  background: mix(@surface_container, @primary, 0.14);
+}
+
 .preview-module {
   padding: 5px 6px;
   min-width: 30px;
@@ -3838,6 +3868,11 @@ window.octopus-bar .bar-body {
 
 window.octopus-bar .bar-zone {
   padding: 2px 0;
+}
+
+window.octopus-bar .bar-island,
+window.octopus-bar .bar-concave {
+  transition: background 220ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 window.octopus-bar label.bar-icon {

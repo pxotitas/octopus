@@ -119,7 +119,14 @@ impl Bar {
         let window = gtk::Window::builder().application(&self.app).decorated(false).build();
         window.add_css_class("octopus-bar");
         let flush = cfg.style == "flush";
-        window.add_css_class(if flush { "flush" } else { "floating" });
+        let islands = cfg.style == "islands";
+        window.add_css_class(if flush {
+            "flush"
+        } else if islands {
+            "islands"
+        } else {
+            "floating"
+        });
         window.add_css_class(if cfg.right() { "right" } else { "left" });
         if !cfg.hover {
             window.add_css_class("no-hover");
@@ -145,8 +152,9 @@ impl Bar {
         window.set_margin(Edge::Top, top as i32);
         window.set_margin(Edge::Bottom, bottom as i32);
         // hiding, the window must touch the screen's edge so the pointer
-        // finds it there; the gap moves inside it
-        window.set_margin(side, if cfg.autohide { 0 } else { edge as i32 });
+        // finds it there; the gap moves inside it. islands keep it inside
+        // too: the ones that hang from the edge touch it
+        window.set_margin(side, if cfg.autohide || islands { 0 } else { edge as i32 });
         if cfg.exclusive && !cfg.autohide {
             window.auto_exclusive_zone_enable();
         } else {
@@ -156,7 +164,9 @@ impl Bar {
         let body = gtk::CenterBox::new();
         body.set_orientation(gtk::Orientation::Vertical);
         body.add_css_class("bar-body");
-        body.set_size_request(cfg.width as i32, -1);
+        if !islands {
+            body.set_size_request(cfg.width as i32, -1);
+        }
         body.set_vexpand(full);
         let zones = [&cfg.top, &cfg.center, &cfg.bottom].map(|list| {
             let zone = gtk::Box::new(gtk::Orientation::Vertical, cfg.spacing as i32);
@@ -166,9 +176,26 @@ impl Bar {
                     zone.append(&module);
                 }
             }
+            zone.set_visible(zone.first_child().is_some());
             zone
         });
         let [start, center, end] = zones;
+        let [start, center, end]: [gtk::Widget; 3] = if islands {
+            let attached = |i: usize| match cfg.islands.as_str() {
+                "attached" => true,
+                "float" => false,
+                _ => i == 1,
+            };
+            [&start, &center, &end]
+                .into_iter()
+                .enumerate()
+                .map(|(i, zone)| island(zone, attached(i), &cfg, edge))
+                .collect::<Vec<_>>()
+                .try_into()
+                .unwrap_or_else(|_| unreachable!())
+        } else {
+            [start.upcast(), center.upcast(), end.upcast()]
+        };
         if full {
             body.set_start_widget(Some(&start));
             body.set_center_widget(Some(&center));
@@ -176,7 +203,7 @@ impl Bar {
         } else {
             let stack = gtk::Box::new(gtk::Orientation::Vertical, cfg.spacing as i32 * 2);
             for zone in [&start, &center, &end] {
-                if zone.first_child().is_some() {
+                if zone.is_visible() {
                     stack.append(zone);
                 }
             }
@@ -185,7 +212,7 @@ impl Bar {
         let root = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         root.add_css_class("bar-root");
         root.append(&body);
-        if cfg.autohide {
+        if cfg.autohide && !islands {
             if cfg.right() {
                 body.set_margin_end(edge as i32);
             } else {
@@ -221,6 +248,46 @@ impl Bar {
         }
         column
     }
+}
+
+/// A zone on an island of its own: floating off the edge, or hanging from
+/// it with a concave corner above and below, like a notch.
+fn island(zone: &gtk::Box, attached: bool, cfg: &config::Bar, edge: u32) -> gtk::Widget {
+    let along = if cfg.right() { gtk::Align::End } else { gtk::Align::Start };
+    let card = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    card.add_css_class("bar-island");
+    card.set_size_request(cfg.width as i32, -1);
+    card.set_halign(along);
+    card.append(zone);
+    // an island with nothing on it is not drawn at all
+    card.set_visible(zone.first_child().is_some());
+    if !attached {
+        card.add_css_class("float");
+        if cfg.right() {
+            card.set_margin_end(edge as i32);
+        } else {
+            card.set_margin_start(edge as i32);
+        }
+        return card.upcast();
+    }
+    card.add_css_class("attached");
+    let hanging = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    hanging.set_halign(along);
+    for (piece, class) in [(None, "top"), (Some(&card), ""), (None, "bottom")] {
+        match piece {
+            Some(card) => hanging.append(card),
+            None => {
+                let corner = gtk::Box::new(gtk::Orientation::Vertical, 0);
+                corner.add_css_class("bar-concave");
+                corner.add_css_class(class);
+                corner.set_size_request(look::CONCAVE as i32, look::CONCAVE as i32);
+                corner.set_halign(along);
+                hanging.append(&corner);
+            }
+        }
+    }
+    card.bind_property("visible", &hanging, "visible").sync_create().build();
+    hanging.upcast()
 }
 
 impl Column {
