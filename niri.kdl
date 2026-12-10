@@ -7,6 +7,13 @@ spawn-sh-at-startup "DISPLAY=:0 GSK_RENDERER=gl exec octopus"
 spawn-at-startup "wl-paste" "--type" "text" "--watch" "cliphist" "store"
 spawn-at-startup "wl-paste" "--type" "image" "--watch" "cliphist" "store"
 
+// the settings put a preview beside its controls: half the screen is too
+// narrow for them
+window-rule {
+    match app-id="^dev\\.pxota\\.Octopus$" title="^(octopus|configurações|settings)$"
+    default-column-width { fixed 1040; }
+}
+
 binds {
     Mod+D hotkey-overlay-title="apps (rofi)" { spawn-sh "~/.config/octopus/scripts/rofi.sh"; }
     Mod+Space hotkey-overlay-title="spotlight" { spawn "octopus" "toggle" "launcher"; }

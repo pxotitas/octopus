@@ -25,9 +25,11 @@ pub fn page(title: &str, subtitle: &str) -> gtk::Box {
     column
 }
 
+/// A page that scrolls; one wider than the window scrolls sideways too,
+/// instead of growing the window past the screen.
 pub fn scroll(child: &impl IsA<gtk::Widget>) -> gtk::ScrolledWindow {
     gtk::ScrolledWindow::builder()
-        .hscrollbar_policy(gtk::PolicyType::Never)
+        .hscrollbar_policy(gtk::PolicyType::Automatic)
         .child(child)
         .build()
 }
@@ -101,7 +103,13 @@ pub fn segmented(options: &[&str], selected: usize, on_change: impl Fn(usize) + 
     let on_change = Rc::new(on_change);
     let mut first: Option<gtk::ToggleButton> = None;
     for (i, option) in options.iter().enumerate() {
-        let button = gtk::ToggleButton::with_label(option);
+        // long options break into two lines instead of widening the row
+        let text = gtk::Label::new(Some(option));
+        text.set_wrap(true);
+        text.set_wrap_mode(gtk::pango::WrapMode::WordChar);
+        text.set_justify(gtk::Justification::Center);
+        let button = gtk::ToggleButton::new();
+        button.set_child(Some(&text));
         button.set_group(first.as_ref());
         button.set_active(i == selected);
         let on_change = on_change.clone();
