@@ -223,10 +223,16 @@ impl Settings {
         let side = gtk::Box::new(gtk::Orientation::Vertical, 8);
         side.add_css_class("settings-side");
         side.set_hexpand(false);
+        let brand = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+        brand.add_css_class("settings-brand");
+        let logo = gtk::Image::from_file(crate::bar::art::picture("logo.svg"));
+        logo.set_pixel_size(32);
+        brand.append(&logo);
         let title = gtk::Label::new(Some(t("configurações")));
         title.add_css_class("settings-app-title");
         title.set_xalign(0.0);
-        side.append(&title);
+        brand.append(&title);
+        side.append(&brand);
         let tree_scroll = rows::scroll(&settings.tree.root);
         tree_scroll.set_vexpand(true);
         side.append(&tree_scroll);

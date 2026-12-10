@@ -1329,6 +1329,251 @@ button.settings-action.danger label {
   margin: 0 4px 16px;
 }
 
+/* settings, after the site: one tonal surface, a navigation drawer as a
+   card, pages that breathe, list groups whose items round off at the ends,
+   and the site's spring on what moves. nothing translucent */
+
+window.octopus-settings .settings-side {
+  background: @surface_container_low;
+  border-radius: 28px;
+  margin: 12px 0 12px 12px;
+  padding: 18px 10px 12px;
+  min-width: 248px;
+}
+
+.settings-brand {
+  margin: 0 8px 16px;
+}
+
+.settings-brand image {
+  transition: transform 560ms cubic-bezier(0.34, 1.5, 0.64, 1);
+}
+
+.settings-brand:hover image {
+  transform: rotate(22.5deg);
+}
+
+window.octopus-settings .settings-app-title {
+  font-size: 20px;
+  font-weight: 650;
+  margin: 0;
+}
+
+window.octopus-settings button.tree-major {
+  padding: 6px 12px 6px 6px;
+  margin-top: 2px;
+}
+
+window.octopus-settings button.tree-major:hover,
+window.octopus-settings button.tree-leaf:hover {
+  background: alpha(@on_surface, 0.08);
+}
+
+window.octopus-settings button.tree-major:active,
+window.octopus-settings button.tree-leaf:active {
+  background: alpha(@on_surface, 0.12);
+}
+
+window.octopus-settings button.tree-leaf {
+  padding: 10px 16px;
+  transition: background 200ms cubic-bezier(0.2, 0, 0, 1), padding 320ms cubic-bezier(0.34, 1.5, 0.64, 1);
+}
+
+window.octopus-settings button.tree-leaf:checked {
+  background: @secondary_container;
+  padding-left: 20px;
+}
+
+window.octopus-settings .settings-crumb {
+  background: @surface_container_high;
+  color: @on_surface_variant;
+  border-radius: 999px;
+  padding: 6px 14px;
+  margin: 24px 40px 0;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+window.octopus-settings .settings-page {
+  padding: 20px 40px 112px;
+}
+
+window.octopus-settings .settings-title {
+  font-size: 34px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+window.octopus-settings .settings-subtitle {
+  font-size: 14px;
+  margin: 2px 0 22px;
+}
+
+window.octopus-settings .settings-section {
+  font-size: 14px;
+  font-weight: 600;
+  color: @primary;
+  margin: 22px 12px 8px;
+}
+
+window.octopus-settings .settings-group {
+  margin-bottom: 8px;
+}
+
+window.octopus-settings .settings-item {
+  background: @surface_container;
+  padding: 18px 20px;
+  border-radius: 8px;
+  transition: background 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+window.octopus-settings .settings-item:hover {
+  background: mix(@surface_container, @on_surface, 0.04);
+}
+
+window.octopus-settings .settings-group > .settings-item:first-child {
+  border-radius: 28px 28px 8px 8px;
+}
+
+window.octopus-settings .settings-group > .settings-item:last-child {
+  border-radius: 8px 8px 28px 28px;
+}
+
+window.octopus-settings .settings-group > .settings-item:only-child {
+  border-radius: 28px;
+}
+
+window.octopus-settings .settings-icon {
+  color: @on_secondary_container;
+  background: @secondary_container;
+  border-radius: 14px;
+  min-width: 40px;
+  min-height: 40px;
+  font-size: 20px;
+}
+
+window.octopus-settings .settings-item-title {
+  font-size: 15px;
+  font-weight: 550;
+}
+
+window.octopus-settings .settings-item-sub {
+  font-size: 13px;
+}
+
+window.octopus-settings .settings-hint {
+  font-size: 13px;
+  margin: 8px 12px;
+}
+
+/* the extended fab: up a little on hover, on the spring */
+window.octopus-settings .settings-fab {
+  background: @primary_container;
+  border-radius: 20px;
+  padding: 18px 24px;
+  box-shadow: 0 3px 10px alpha(black, 0.18);
+  transition: background 200ms cubic-bezier(0.2, 0, 0, 1), transform 420ms cubic-bezier(0.34, 1.5, 0.64, 1), box-shadow 200ms ease;
+}
+
+window.octopus-settings .settings-fab:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px alpha(black, 0.22);
+}
+
+window.octopus-settings .settings-fab:disabled {
+  background: @surface_container_highest;
+  box-shadow: none;
+  transform: none;
+}
+
+/* segmented buttons as an m3 connected group: inner corners small, the
+   chosen one rounds all the way */
+window.octopus-settings .segmented {
+  border: none;
+  border-radius: 0;
+}
+
+window.octopus-settings .segmented button {
+  background: @surface_container_highest;
+  border-radius: 6px;
+  margin: 0 1px;
+  padding: 9px 12px;
+  transition: background 200ms cubic-bezier(0.2, 0, 0, 1), border-radius 360ms cubic-bezier(0.34, 1.5, 0.64, 1);
+}
+
+window.octopus-settings .segmented button:first-child {
+  border-radius: 999px 6px 6px 999px;
+  margin-left: 0;
+}
+
+window.octopus-settings .segmented button:last-child {
+  border-radius: 6px 999px 999px 6px;
+  margin-right: 0;
+}
+
+window.octopus-settings .segmented button:hover {
+  background: mix(@surface_container_highest, @on_surface, 0.06);
+}
+
+window.octopus-settings .segmented button:checked {
+  background: @secondary_container;
+  border-radius: 999px;
+}
+
+window.octopus-settings .segmented button:checked label {
+  font-weight: 600;
+}
+
+/* the switch's thumb grows when on, like m3's */
+window.octopus-settings switch slider {
+  min-width: 16px;
+  min-height: 16px;
+  margin: 3px;
+  transition: all 300ms cubic-bezier(0.34, 1.5, 0.64, 1);
+}
+
+window.octopus-settings switch:checked slider {
+  min-width: 22px;
+  min-height: 22px;
+  margin: 0;
+}
+
+window.octopus-settings button.settings-action {
+  padding: 9px 18px;
+  transition: background 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+window.octopus-settings button.settings-action:hover {
+  background: mix(@secondary_container, @on_secondary_container, 0.08);
+}
+
+window.octopus-settings dropdown > button {
+  background: @surface_container_highest;
+  border-radius: 14px;
+  padding: 8px 14px;
+}
+
+window.octopus-settings .ordered-item {
+  padding: 2px 0;
+}
+
+window.octopus-settings .ordered-item.off checkbutton label {
+  color: @on_surface_variant;
+}
+
+/* área de trabalho › wallpaper */
+.wallpaper-now {
+  background: @surface_container;
+  border-radius: 28px;
+  padding: 14px;
+  margin-bottom: 8px;
+}
+
+.wallpaper-now-frame {
+  border-radius: 18px;
+  background: @surface_container_highest;
+}
+
 /* the bar preview: the bar's own shapes and colors */
 
 .bar-stage {
