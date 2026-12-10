@@ -28,6 +28,9 @@ pub enum Place {
 
 const GAP: i32 = 8;
 const LEAVE_DELAY: Duration = Duration::from_millis(350);
+/// A panel closed this long gives back its surface and its renderer (a GL
+/// context, its textures and glyph caches): tens of MB for each one opened.
+const RELEASE_DELAY: Duration = Duration::from_secs(45);
 
 pub struct Popup {
     pub window: gtk::Window,
@@ -36,7 +39,10 @@ pub struct Popup {
     tween: Rc<Tween>,
     open: Rc<Cell<bool>>,
     sticky: Cell<bool>,
+    /// Warmed panels stay realized, so they open without a hitch.
+    keep: Cell<bool>,
     leave: RefCell<Option<glib::SourceId>>,
+    release: Rc<RefCell<Option<glib::SourceId>>>,
     listeners: Listeners<bool>,
 }
 
@@ -101,7 +107,9 @@ impl Popup {
             tween: Tween::new(0.0),
             open: Rc::new(Cell::new(false)),
             sticky: Cell::new(false),
+            keep: Cell::new(false),
             leave: RefCell::new(None),
+            release: Rc::default(),
             listeners: RefCell::new(Vec::new()),
         });
 
@@ -203,6 +211,9 @@ impl Popup {
         if self.open.replace(true) {
             return;
         }
+        if let Some(id) = self.release.borrow_mut().take() {
+            id.remove();
+        }
         self.window.set_visible(true);
         let motion = self.motion.clone();
         self.tween.animate(
@@ -222,6 +233,7 @@ impl Popup {
         if self.open.get() {
             return;
         }
+        self.keep.set(true);
         let mode = self.window.keyboard_mode();
         self.window.set_keyboard_mode(KeyboardMode::None);
         self.motion.set_progress(0.0);
@@ -245,13 +257,30 @@ impl Popup {
         }
         let motion = self.motion.clone();
         let window = self.window.clone();
+        let (keep, open, release) = (self.keep.get(), self.open.clone(), self.release.clone());
         self.tween.animate(
             &self.motion,
             0.0,
             170,
             anim::EMPHASIZED_ACCELERATE,
             move |p| motion.set_progress(p),
-            move || window.set_visible(false),
+            move || {
+                window.set_visible(false);
+                if keep || open.get() {
+                    return;
+                }
+                let slot = release.clone();
+                let id = glib::timeout_add_local_once(RELEASE_DELAY, move || {
+                    slot.borrow_mut().take();
+                    if !open.get() && !window.is_visible() {
+                        WidgetExt::unrealize(&window);
+                        crate::memory::release_soon();
+                    }
+                });
+                if let Some(old) = release.borrow_mut().replace(id) {
+                    old.remove();
+                }
+            },
         );
         self.emit(false);
     }
