@@ -1,7 +1,34 @@
-use std::cell::{Ref, RefCell};
+use std::cell::{Cell, Ref, RefCell};
 use std::rc::Rc;
 
 use gtk::prelude::*;
+
+/// A widget something hangs on. Callbacks usually hold the widget itself,
+/// so it never dies while they live: it counts as gone once it has been on
+/// a window and no longer is (its window closed, or it was taken out).
+pub struct Owner {
+    widget: gtk::glib::WeakRef<gtk::Widget>,
+    placed: Cell<bool>,
+}
+
+impl Owner {
+    pub fn new(widget: &impl IsA<gtk::Widget>) -> Self {
+        let widget = widget.upcast_ref::<gtk::Widget>();
+        Self {
+            placed: Cell::new(widget.root().is_some()),
+            widget: widget.downgrade(),
+        }
+    }
+
+    pub fn gone(&self) -> bool {
+        let Some(widget) = self.widget.upgrade() else { return true };
+        if widget.root().is_some() {
+            self.placed.set(true);
+            return false;
+        }
+        self.placed.get()
+    }
+}
 
 /// Callbacks run in registration order; one that answers false is dropped.
 type Subscribers<T> = RefCell<Vec<Box<dyn Fn(&T) -> bool>>>;
@@ -44,13 +71,13 @@ impl<T: 'static> Store<T> {
         }));
     }
 
-    /// Like `subscribe`, for as long as `owner` lives: a widget rebuilt
-    /// leaves nothing behind.
+    /// Like `subscribe`, for as long as `owner` is on a window: a widget
+    /// rebuilt leaves nothing behind.
     pub fn subscribe_for(&self, owner: &impl IsA<gtk::Widget>, subscriber: impl Fn(&T) + 'static) {
         subscriber(&self.value.borrow());
-        let owner = owner.upcast_ref::<gtk::Widget>().downgrade();
+        let owner = Owner::new(owner);
         self.subscribers.borrow_mut().push(Box::new(move |v| {
-            if owner.upgrade().is_none() {
+            if owner.gone() {
                 return false;
             }
             subscriber(v);

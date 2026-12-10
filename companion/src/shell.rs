@@ -626,16 +626,16 @@ pub fn every_minute_for(
     owner: &impl IsA<gtk::Widget>,
     f: impl Fn(chrono::DateTime<chrono::Local>) + 'static,
 ) {
-    let owner = owner.upcast_ref::<gtk::Widget>().downgrade();
+    let owner = crate::store::Owner::new(owner);
     f(chrono::Local::now());
     let seconds = chrono::Timelike::second(&chrono::Local::now());
     glib::timeout_add_local_once(Duration::from_secs(60 - seconds as u64), move || {
-        if owner.upgrade().is_none() {
+        if owner.gone() {
             return;
         }
         f(chrono::Local::now());
         glib::timeout_add_local(Duration::from_secs(60), move || {
-            if owner.upgrade().is_none() {
+            if owner.gone() {
                 return glib::ControlFlow::Break;
             }
             f(chrono::Local::now());

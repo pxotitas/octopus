@@ -276,6 +276,15 @@ impl Settings {
         root.append(&side);
         root.append(&body);
         window.set_child(Some(&root));
+        // the pages' listeners hold their widgets and the widgets hold the
+        // draft: closing breaks the loop, or every window closed stays alive
+        let weak = Rc::downgrade(&ctx);
+        window.connect_close_request(move |_| {
+            if let Some(ctx) = weak.upgrade() {
+                ctx.listeners.borrow_mut().clear();
+            }
+            gtk::glib::Propagation::Proceed
+        });
 
         settings.tree.select("look/colors");
         settings
