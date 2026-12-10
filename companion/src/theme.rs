@@ -50,10 +50,10 @@ pub fn install() {
 
 /// Runs `f` when the palette's pictures were written again, while `owner` lives.
 pub fn on_pictures(owner: &impl IsA<gtk::Widget>, f: impl Fn() + 'static) {
-    let owner = owner.upcast_ref::<gtk::Widget>().downgrade();
+    let owner = crate::store::Owner::new(owner);
     LISTENERS.with(|l| {
         l.borrow_mut().push(Box::new(move || {
-            if owner.upgrade().is_none() {
+            if owner.gone() {
                 return false;
             }
             f();
