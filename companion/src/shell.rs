@@ -409,8 +409,22 @@ impl Shell {
                 self.lock.start();
                 String::new()
             }
+            ["niri", action @ ("toggle-overview" | "screenshot" | "screenshot-screen")] => {
+                self.close_all();
+                exec::spawn("niri", &["msg", "action", action]);
+                String::new()
+            }
+            ["niri", "switch-layout", which @ ("next" | "prev")] => {
+                exec::spawn("niri", &["msg", "action", "switch-layout", which]);
+                String::new()
+            }
             ["close"] => {
                 self.close_all();
+                String::new()
+            }
+            ["files"] => {
+                self.close_all();
+                exec::spawn("octopus", &["files"]);
                 String::new()
             }
             ["volume", dir @ ("up" | "down")] => {

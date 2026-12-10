@@ -38,6 +38,8 @@ pub struct Workspace {
 pub struct Niri {
     pub windows: Rc<Store<Vec<Window>>>,
     pub workspaces: Rc<Store<Vec<Workspace>>>,
+    /// The keyboard layouts' names and which one is on.
+    pub layouts: Rc<Store<(Vec<String>, usize)>>,
     _events: Option<exec::Stream>,
 }
 
@@ -86,7 +88,7 @@ fn workspace(v: &Value) -> Option<Workspace> {
     })
 }
 
-fn apply(windows: &Store<Vec<Window>>, workspaces: &Store<Vec<Workspace>>, line: &str) {
+fn apply(windows: &Store<Vec<Window>>, workspaces: &Store<Vec<Workspace>>, layouts: &Store<(Vec<String>, usize)>, line: &str) {
     let Ok(event) = serde_json::from_str::<Value>(line) else {
         return;
     };
@@ -158,6 +160,20 @@ fn apply(windows: &Store<Vec<Window>>, workspaces: &Store<Vec<Workspace>>, line:
                     w.urgent = urgent;
                 }
             });
+        }
+        "KeyboardLayoutsChanged" => {
+            let info = &body["keyboard_layouts"];
+            let names = info["names"]
+                .as_array()
+                .map(|l| l.iter().filter_map(|n| n.as_str().map(str::to_owned)).collect())
+                .unwrap_or_default();
+            layouts.set((names, info["current_idx"].as_u64().unwrap_or(0) as usize));
+        }
+        "KeyboardLayoutSwitched" => {
+            let idx = body["idx"].as_u64().unwrap_or(0) as usize;
+            if layouts.get().1 != idx {
+                layouts.update(|l| l.1 = idx);
+            }
         }
         "WorkspaceActivated" => {
             let Some(id) = body["id"].as_u64() else {
@@ -246,13 +262,15 @@ impl Niri {
     fn new() -> Rc<Self> {
         let windows: Rc<Store<Vec<Window>>> = Store::new(Vec::new());
         let workspaces: Rc<Store<Vec<Workspace>>> = Store::new(Vec::new());
+        let layouts: Rc<Store<(Vec<String>, usize)>> = Store::new((Vec::new(), 0));
         let events = exec::stream("niri", &["msg", "--json", "event-stream"], {
-            let (windows, workspaces) = (windows.clone(), workspaces.clone());
-            move |line| apply(&windows, &workspaces, &line)
+            let (windows, workspaces, layouts) = (windows.clone(), workspaces.clone(), layouts.clone());
+            move |line| apply(&windows, &workspaces, &layouts, &line)
         });
         Rc::new(Self {
             windows,
             workspaces,
+            layouts,
             _events: events,
         })
     }

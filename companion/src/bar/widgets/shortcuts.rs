@@ -1,5 +1,6 @@
-//! One glyph that opens something: notifications, clipboard, emoji,
-//! wallpapers, settings, lock, power.
+//! One glyph that opens something: notifications, the spotlight, niri's
+//! overview and screenshot, files, reminders, clipboard, emoji, wallpapers,
+//! settings, lock, power.
 
 use std::rc::Rc;
 
@@ -16,6 +17,11 @@ pub fn build(id: &str, ctx: &Rc<Ctx>) -> gtk::Widget {
         "wallpapers" => ("wallpaper", t("wallpapers"), "open wallpapers"),
         "settings" => ("settings", t("configurações"), "settings"),
         "lock" => ("lock", t("bloquear"), "lock"),
+        "spotlight" => ("search", t("spotlight"), "toggle launcher"),
+        "overview" => ("overview_key", t("visão geral"), "niri toggle-overview"),
+        "screenshot" => ("screenshot_region", t("captura"), "niri screenshot"),
+        "files" => ("folder", t("arquivos"), "files"),
+        "reminders" => ("alarm", t("lembretes"), "reminders"),
         _ => ("power_settings_new", t("energia"), "toggle power"),
     };
     let button = super::icon(glyph);
@@ -25,6 +31,9 @@ pub fn build(id: &str, ctx: &Rc<Ctx>) -> gtk::Widget {
     }
     ctx.tip(&button, tip);
     super::left(&button, ctx.command(command));
+    if id == "screenshot" {
+        super::right(&button, ctx.command("niri screenshot-screen"));
+    }
     if id == "notifications" {
         let b = button.clone();
         ctx.services.notifications.list.subscribe_for(&button, move |list| {

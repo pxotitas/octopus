@@ -299,7 +299,7 @@ impl Module {
                 items: ["control-center", "network", "bluetooth", "volume", "power"].map(String::from).to_vec(),
                 ..base
             },
-            "cpu" | "memory" | "temperature" => Self { text: true, ..base },
+            "cpu" | "memory" | "temperature" | "netspeed" | "uptime" | "keyboard" => Self { text: true, ..base },
             _ => base,
         }
     }

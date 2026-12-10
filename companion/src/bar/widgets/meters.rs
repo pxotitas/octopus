@@ -1,5 +1,6 @@
-//! CPU, memory, temperature and disk: an icon and, with `text`, the value
-//! under it. Read straight from /proc and /sys, only while on screen.
+//! CPU, memory, temperature, disk, the network's speed and the uptime: an
+//! icon and, with `text`, the value under it. Read straight from /proc and
+//! /sys, only while on screen.
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -48,6 +49,42 @@ fn temperature() -> Option<f64> {
     best.map(|v| v / 1000.0)
 }
 
+/// Bytes received and sent so far, every interface but loopback.
+fn traffic() -> Option<(u64, u64)> {
+    let text = std::fs::read_to_string("/proc/net/dev").ok()?;
+    let mut sum = (0, 0);
+    for line in text.lines().skip(2) {
+        let (name, rest) = line.split_once(':')?;
+        if name.trim() == "lo" {
+            continue;
+        }
+        let fields: Vec<u64> = rest.split_whitespace().filter_map(|v| v.parse().ok()).collect();
+        sum.0 += fields.first().copied().unwrap_or(0);
+        sum.1 += fields.get(8).copied().unwrap_or(0);
+    }
+    Some(sum)
+}
+
+/// 830 B/s as "830", 1.2 MB/s as "1.2M": short enough for the column.
+fn rate(bytes: f64) -> String {
+    let (value, unit) = match bytes {
+        b if b >= 1e9 => (b / 1e9, "G"),
+        b if b >= 1e6 => (b / 1e6, "M"),
+        b if b >= 1e3 => (b / 1e3, "K"),
+        b => (b, ""),
+    };
+    if value < 10.0 && !unit.is_empty() {
+        format!("{value:.1}{unit}")
+    } else {
+        format!("{value:.0}{unit}")
+    }
+}
+
+fn uptime() -> Option<u64> {
+    let text = std::fs::read_to_string("/proc/uptime").ok()?;
+    text.split_whitespace().next()?.parse::<f64>().ok().map(|s| s as u64)
+}
+
 extern "C" {
     fn statvfs(path: *const std::ffi::c_char, buf: *mut [u64; 16]) -> i32;
 }
@@ -67,15 +104,20 @@ pub fn build(id: &str, m: &Module, ctx: &Rc<Ctx>) -> gtk::Widget {
         "cpu" => "memory",
         "memory" => "memory_alt",
         "temperature" => "thermostat",
+        "netspeed" => "swap_vert",
+        "uptime" => "timer",
         _ => "hard_drive",
     };
     let (root, _, value) = super::stacked(glyph);
     root.add_css_class("bar-meter");
     value.set_visible(m.text);
     let last = Cell::new(cpu_times().unwrap_or((0, 0)));
+    let sent = Cell::new((traffic().unwrap_or((0, 0)), std::time::Instant::now()));
     let (r, c, kind) = (root.clone(), ctx.clone(), id.to_owned());
     let seconds = match id {
+        "netspeed" => 2,
         "cpu" => 4,
+        "uptime" => 60,
         "disk" => 120,
         _ => 10,
     };
@@ -94,6 +136,25 @@ pub fn build(id: &str, m: &Module, ctx: &Rc<Ctx>) -> gtk::Widget {
                 let Some((used, total)) = memory() else { return };
                 let gib = |kib: f64| kib / 1048576.0;
                 (format!("{:.0}", used * 100.0 / total), format!("{:.1} / {:.1} GiB", gib(used), gib(total)))
+            }
+            "netspeed" => {
+                let Some((down, up)) = traffic() else { return };
+                let ((d0, u0), then) = sent.replace(((down, up), std::time::Instant::now()));
+                let secs = then.elapsed().as_secs_f64().max(0.5);
+                let (d, u) = (down.saturating_sub(d0) as f64 / secs, up.saturating_sub(u0) as f64 / secs);
+                (rate(d), format!("{} {}B/s · {} {}B/s", crate::i18n::t("descendo"), rate(d), crate::i18n::t("subindo"), rate(u)))
+            }
+            "uptime" => {
+                let Some(secs) = uptime() else { return };
+                let (days, hours, minutes) = (secs / 86400, secs / 3600 % 24, secs / 60 % 60);
+                let short = if days > 0 {
+                    format!("{days}d")
+                } else if hours > 0 {
+                    format!("{hours}h")
+                } else {
+                    format!("{minutes}m")
+                };
+                (short, format!("{days}d {hours}h {minutes}min"))
             }
             "temperature" => {
                 let Some(v) = temperature() else { return };
