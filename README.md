@@ -18,8 +18,8 @@
   <a href="https://github.com/pxotitas/octopus/stargazers"><img src="https://img.shields.io/github/stars/pxotitas/octopus?label=estrelas&logo=github&color=yellow&style=flat" alt="estrelas no github"></a>
 </p>
 
-shell m3 cozy pro niri: uma barra vertical minimalista na waybar, com tudo
-que é maior (central de controle, dash, menus, notificações) num companion
+shell m3 cozy pro niri: uma barra vertical minimalista e tudo que é maior
+(central de controle, dash, menus, notificações), tudo num companion só
 em rust + gtk4.
 
 superfícies opacas e tonais, sem blur (só a tela de bloqueio desfoca).
@@ -241,20 +241,20 @@ emoji (mod+.)
 
 | parte | o quê |
 |---|---|
-| `waybar/` | barra vertical: logo, workspaces, relógio, bandeja (com a setinha animada do `tray-arrow.c`), bateria em pílula com o percentual e o grupo com drawer |
-| `companion/` | `octopus`, o daemon: central de controle, dash (com seletor de wallpaper), spotlight, menus (wi-fi, bluetooth, som, bandeja, clipboard, emoji, energia), dock, configurações, notificações, osd e a tela de bloqueio |
+| `companion/` | `octopus`, o daemon: a barra vertical (logo, workspaces, relógio, bandeja, bateria, o grupo de controles com gaveta, e um criador de módulos), central de controle, dash (com seletor de wallpaper), spotlight, menus (wi-fi, bluetooth, som, bandeja, clipboard, emoji, energia), dock, configurações, notificações, osd e a tela de bloqueio |
 | `scripts/` | tema, bateria, clima, letras, emoji, rofi e matuwall |
-| `matugen/` | templates de cor pro companion, waybar, fuzzel, rofi e matuwall |
+| `matugen/` | templates de cor pro companion, fuzzel, rofi e matuwall |
 | `niri.kdl` | autostart, atalhos e layer rules, incluído no config do niri |
 
 mais detalhes em [`docs/`](docs/README.md).
 
 ## instalar
 
-depende de: `pam waybar matugen matuwall awww cliphist wl-clipboard wtype
-playerctl cava brightnessctl networkmanager bluez-utils libpulse python python-dateutil
-unicode-emoji unicode-cldr fd gcc rofi gtk3 gtk4 gtk4-layer-shell
-ttf-material-symbols-variable rust`.
+depende de: `niri gtk4 gtk4-layer-shell pam dbus lua curl python python-dateutil
+iso-codes matugen awww cliphist wl-clipboard wtype playerctl cava brightnessctl
+pipewire libpulse networkmanager bluez-utils fd rofi ttf-material-symbols-variable
+unicode-emoji unicode-cldr-annotations`, mais o `cargo` pra compilar. matuwall e
+fuzzel são opcionais.
 
 o repo mora no próprio `~/.config/octopus`:
 
@@ -285,7 +285,8 @@ octopus mic mute
 octopus brightness <up|down>
 octopus kbd <up|down>
 octopus dnd
-octopus reload               # regera o config da waybar
+octopus reload               # lê de novo as configurações da barra
+octopus wallpaper next       # o próximo wallpaper da pasta
 octopus restart
 octopus luma <imagem>        # dark ou light, usado pelo modo automático
 ```

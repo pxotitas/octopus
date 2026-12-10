@@ -4,12 +4,23 @@
 o daemon caiu. rodar `GSK_RENDERER=gl octopus &` num terminal mostra o erro.
 
 **a barra sumiu ou ficou estranha**
-`octopus reload` regera o config. se a waybar morreu: `waybar &`.
-erros de css aparecem rodando `waybar` num terminal.
+a barra é parte do daemon: `octopus reload` lê as configurações dela de novo,
+e `octopus restart` reinicia o daemon inteiro. se a waybar ainda abre pelo seu
+config do niri, tira essa linha.
 
-**a setinha da bandeja não aparece**
-falta o `~/.cache/octopus/tray-arrow.so`. rodar o `install.sh` de novo
-(precisa de `gcc` e `gtk3`). sem ele a barra usa o botão de texto.
+**falta um ícone na bandeja**
+alguns apps se registram antes do ícone estar pronto; o octopus pergunta de
+novo algumas vezes em três segundos. se um continuar com o ícone genérico, o
+app não tem ícone no seu tema: rode ele num terminal pra ver o que ele pede.
+
+**segurando a tecla de volume ou de brilho**
+as teclas repetem no máximo dez vezes por segundo (`cooldown-ms` no
+`niri.kdl`), por mais rápido que o teclado repita; mutar e tocar não repetem.
+
+**o daemon usa mais memória com o tempo**
+painéis fechados há 45 segundos devolvem a superfície deles, então abrir
+vários não vai somando. a central de controle e o dash ficam prontos de
+propósito.
 
 **tela travada no bloqueio**
 Ctrl+Alt+F2, entrar, e `pkill -x octopus`. o niri continua bloqueado até

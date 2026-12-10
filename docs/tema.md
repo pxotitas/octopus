@@ -5,9 +5,10 @@
 3. o `theme.sh` lê o modo em `~/.local/state/octopus/mode`
    (`light`, `dark` ou `auto`; no auto pergunta pro `octopus luma`).
 4. o matugen gera as cores com `matugen/config.toml`:
-   companion, waybar, fuzzel, rofi e matuwall.
+   companion, fuzzel, rofi e matuwall.
 5. depois roda o teu `~/.config/matugen/config.toml`, pro resto do sistema.
 
-o companion e a waybar percebem o `colors.css` novo e recarregam sozinhos.
+o companion percebe o `colors.css` novo e recarrega sozinho, e a barra e os
+logos junto.
 
 pra trocar o modo: tile de tema no control center, ou configurações → aparência.

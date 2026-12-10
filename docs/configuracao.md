@@ -11,7 +11,7 @@ uma árvore na esquerda: cinco categorias grandes, cada uma com seus galhos.
 - **aparência**: cores (modo, estilo da paleta, contraste) e idioma
 - **barra**: o editor, presets, forma e ancoragem
 - **painéis**: dash, notificações, clima, música, calendário, central de controle e lembretes
-- **área de trabalho**: widgets (com as opções de cada um) e a dock
+- **área de trabalho**: o wallpaper (as opções do awww e a troca sozinha), widgets (com as opções de cada um) e a dock
 - **sistema**: tela de bloqueio e sobre
 
 `octopus settings bar/editor` (ou só `octopus settings bar`) abre direto numa
@@ -39,12 +39,15 @@ o **+ adicionar** embaixo da barra abre um menu com duas coisas:
 | `clock` | horas sobre minutos; abre o dash | 24 ou 12 horas, fundo e forma (o bun também) |
 | `tray` | apps em segundo plano | |
 | `battery` | uma pílula que enche, com um raio carregando | mostrar a porcentagem |
-| `controls` | central de controle, wi-fi, bluetooth, som, energia | quais botões, numa gaveta ou sempre à mostra |
-| `cpu`, `memory`, `temperature` | uso e calor | mostrar o valor, fundo, cantos |
+| `controls` | central de controle, wi-fi, bluetooth, som, microfone, brilho, manter acordado, não perturbe, wallpapers, configurações, bloquear, energia | quais botões e em que ordem, numa gaveta ou sempre à mostra, e se a gaveta desliza (mesmo com as animações da barra desligadas) |
+| `cpu`, `memory`, `temperature`, `disk` | uso e calor | mostrar o valor, fundo, cantos |
+| `netspeed`, `uptime` | quanto está descendo; há quanto tempo está ligado | mostrar o valor, fundo, cantos |
+| `keyboard` | o layout que o niri está usando; o clique troca | mostrar duas letras do nome |
 | `brightness`, `volume` | role pra mudar | mostrar o valor, fundo, cantos |
 | `idle` | mantém a tela acordada | fundo, cantos |
 | `media` | tocar e pausar | fundo, cantos |
-| `notifications`, `power` | atalhos | fundo, cantos |
+| `notifications`, `spotlight`, `overview`, `screenshot`, `files`, `reminders`, `power`… | atalhos | fundo, cantos |
+| `divider` | um tracinho entre grupos | cor |
 
 a **forma** atrás de um módulo é ou cantos arredondados (pílula, arredondado,
 quadrado) ou qualquer shape m3: cookies, trevos, flor, sol, explosão…
@@ -58,7 +61,11 @@ comando pro clique e um visual. **editar módulo** no inspetor abre a mesma
 janela.
 
 **presets** troca a barra inteira de uma vez: padrão, mínima, monitor, música
-e foco. **ancoragem** escolhe o lado, a camada (embaixo, em cima, ou por cima
+e foco. **forma** escolhe a largura, o espaçamento e o estilo: flutuante,
+encostada (na borda, com cantos côncavos) ou **ilhas**, onde topo, meio e base
+ganham cada um o seu card. as ilhas podem ficar soltas, pendurar a do meio na
+borda como um **notch**, ou pendurar todas, cada uma com cantos côncavos onde
+encosta na borda. **ancoragem** escolhe o lado, a camada (embaixo, em cima, ou por cima
 de tudo), se as janelas saem da frente dela, e a distância das bordas. a
 barra muda ao aplicar, sem reiniciar.
 
@@ -81,7 +88,8 @@ exclusive = true           # as janelas não passam por baixo
 margin_top = 8             # distância das bordas, flutuando
 margin_bottom = 8
 margin_edge = 8
-style = "floating"         # ou "flush": encostada na borda, cantos côncavos
+style = "floating"         # "flush": encostada na borda, cantos côncavos; "islands"
+islands = "notch"          # com ilhas: "float", "notch" (a do meio pendurada) ou "attached"
 top = ["logo", "workspaces"]
 center = ["clock"]
 bottom = ["tray", "battery", "controls"]
@@ -90,11 +98,13 @@ bottom = ["tray", "battery", "controls"]
 background = "primary"     # none, tonal, primary, surface
 shape = "bun"              # bun (só o relógio), round, soft, square, ou um shape m3:
                            # cookie4…12, clover4, clover8, flower, sunny, burst…
-variant = "24h"            # a escolha do módulo: 12h; pro logo "octopus", "arch", "pets"…;
+variant = "24h"            # a escolha do módulo: 12h; pro logo "auto" (a sua distro),
+                           # "octopus", "arch", "nixos", "fedora", "cachyos", "pets"…;
                            # pros workspaces dots, numbers, pills, squares, bars
 text = false               # o valor embaixo do ícone
 action = ""                # o logo: launcher, spotlight ou dash
-items = []                 # os botões dos controles
+items = []                 # os botões dos controles, na ordem
+motion = true              # a gaveta dos controles desliza, botão por botão
 
 [[bar.custom]]             # um módulo seu; ponha "user-1" em top/center/bottom
 id = "user-1"
@@ -103,6 +113,26 @@ icon = "timer"             # um material symbol
 exec = "uptime -p"         # a saída vira o valor (ligue o text)
 interval = 60
 click = ""
+
+[wallpaper]                # como o awww coloca: todas as opções do `awww img`
+folder = ""                # vazio: a pasta do matuwall
+transition = "grow"        # simple, fade, left, right, top, bottom, wipe, wave, grow,
+                           # center, any, outer, random, none
+duration = 0.8             # segundos
+fps = 60
+step = 90                  # de 1 a 255
+angle = 45                 # wipe e wave
+position = "center"        # de onde grow e outer começam
+bezier = ".54,0,.34,.99"
+wave = "20,20"
+invert_y = false
+resize = "crop"            # crop, fit, stretch, no
+gravity = "center"         # o que fica ao cortar
+fill = "000000"            # em volta de uma imagem que não cobre a tela
+filter = "Lanczos3"        # Nearest, Bilinear, CatmullRom, Mitchell, Lanczos3
+rotate = 0                 # minutos entre uma troca e outra; 0 nunca
+shuffle = true
+recolor = true             # a paleta acompanha a imagem
 
 [dash]
 page = "overview"          # ou media, weather, wallpapers
