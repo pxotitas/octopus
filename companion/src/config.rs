@@ -106,9 +106,14 @@ pub struct Bar {
     pub top: Vec<String>,
     pub center: Vec<String>,
     pub bottom: Vec<String>,
-    /// "floating" (a rounded column with gaps) or "flush" (against the
-    /// screen's edge, with concave corners).
+    /// "floating" (a rounded column with gaps), "flush" (against the
+    /// screen's edge, with concave corners) or "islands" (top, middle and
+    /// bottom each on an island of their own).
     pub style: String,
+    /// With "islands": "float" keeps every island off the edge, "notch"
+    /// hangs the middle one from it like a notch, and "attached" hangs all
+    /// of them, each with concave corners where it meets the edge.
+    pub islands: String,
     /// How each module looks and acts, by module name.
     pub modules: BTreeMap<String, Module>,
     /// Modules made in the editor; placed by their id ("user-1"…).
@@ -190,6 +195,7 @@ impl Default for Bar {
             center: vec!["clock".into()],
             bottom: vec!["tray".into(), "battery".into(), "controls".into()],
             style: "floating".into(),
+            islands: "notch".into(),
             modules: BTreeMap::new(),
             custom: Vec::new(),
             length: "full".into(),

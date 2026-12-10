@@ -63,6 +63,23 @@ window.octopus-bar.flush .bar-body {{ background: none; border-radius: 0; border
     )
 }
 
+/// Islands: each zone on its own card. One that hangs from the edge is
+/// square there, and a concave corner above and below joins it to the edge.
+fn islands(bar: &Bar, fill: &str, border: &str, shadow: &str) -> String {
+    let r = CONCAVE;
+    let (edge, top, bottom) = if bar.right() { ("right", "0% 0%", "0% 100%") } else { ("left", "100% 0%", "100% 100%") };
+    format!(
+        "window.octopus-bar.islands .bar-body {{ background: none; border: none; box-shadow: none; padding: 0; border-radius: 0; }}\n\
+window.octopus-bar .bar-island {{ background: {fill}; border-radius: {radius}px; padding: {pad}px 0; {border} {shadow} }}\n\
+window.octopus-bar .bar-island.attached {{ border-top-{edge}-radius: 0; border-bottom-{edge}-radius: 0; border-{edge}: none; box-shadow: none; }}\n\
+window.octopus-bar .bar-concave.top {{ background-image: radial-gradient(circle at {top}, transparent {inner}px, {fill} {r}px); }}\n\
+window.octopus-bar .bar-concave.bottom {{ background-image: radial-gradient(circle at {bottom}, transparent {inner}px, {fill} {r}px); }}\n",
+        radius = bar.radius.min(40),
+        pad = (bar.padding / 2).clamp(4, 16),
+        inner = r as f64 - 0.5,
+    )
+}
+
 pub fn css(bar: &Bar) -> String {
     let fill = fill(bar);
     let icon = bar.icon_size.clamp(10, 32);
@@ -93,6 +110,9 @@ window.octopus-bar .clock-half {{ min-width: {clock}px; }}\n",
     );
     if bar.style == "flush" {
         css.push_str(&flush(bar, &fill));
+    }
+    if bar.style == "islands" {
+        css.push_str(&islands(bar, &fill, &border, shadow));
     }
     for id in bar.placed() {
         if id.is_empty() || !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {

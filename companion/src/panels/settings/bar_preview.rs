@@ -245,14 +245,36 @@ impl Preview {
         let bar = self.ctx.get().bar.clone();
         self.column.set_size_request(bar.width as i32, 520);
         self.root.set_halign(if bar.right() { gtk::Align::End } else { gtk::Align::Start });
-        for class in ["flush", "floating"] {
+        for class in ["flush", "floating", "islands", "right"] {
             self.column.remove_css_class(class);
         }
-        self.column.add_css_class(if bar.style == "flush" { "flush" } else { "floating" });
+        let islands = bar.style == "islands";
+        self.column.add_css_class(match bar.style.as_str() {
+            "flush" => "flush",
+            "islands" => "islands",
+            _ => "floating",
+        });
+        if bar.right() {
+            self.column.add_css_class("right");
+        }
 
         for (index, list) in [&bar.top, &bar.center, &bar.bottom].into_iter().enumerate() {
             let zone = gtk::Box::new(gtk::Orientation::Vertical, bar.spacing as i32);
             zone.add_css_class("preview-zone");
+            if islands {
+                zone.add_css_class("preview-island");
+                let attached = match bar.islands.as_str() {
+                    "attached" => true,
+                    "float" => false,
+                    _ => index == 1,
+                };
+                if attached {
+                    zone.add_css_class("attached");
+                }
+                if list.is_empty() && self.hooks.is_none() {
+                    zone.add_css_class("empty");
+                }
+            }
             match index {
                 0 => zone.set_valign(gtk::Align::Start),
                 1 => {
