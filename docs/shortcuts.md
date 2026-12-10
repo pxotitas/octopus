@@ -73,7 +73,8 @@ octopus dnd                do not disturb
 octopus desktop arrange    arrange the desktop widgets
 octopus lock               lock
 octopus close              closes any panel
-octopus reload             writes waybar's config again
+octopus reload             reads the bar's settings again
+octopus wallpaper next     the next wallpaper in the folder
 octopus restart            restarts the daemon (the language and the dock need it)
 octopus luma <image>       says whether the image is dark or light
 ```
