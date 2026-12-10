@@ -64,7 +64,9 @@ mod imp {
                 snapshot.append_color(&gtk::gdk::RGBA::new(0.0, 0.0, 0.0, 0.004), &graphene::Rect::new(0.0, 0.0, 1.0, 1.0));
                 return;
             }
-            if p >= 0.999 {
+            // a springy curve runs past 1 and back: drawn too, a little
+            // further than at rest
+            if (p - 1.0).abs() < 0.001 {
                 widget.snapshot_child(&child, snapshot);
                 return;
             }
