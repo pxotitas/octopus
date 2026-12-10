@@ -142,6 +142,8 @@ mod imp {
         pub depth: Cell<f64>,
         pub angle: Cell<f64>,
         pub fill: Cell<bool>,
+        /// Text and glyphs may reach past the outline's dips.
+        pub overflow: Cell<bool>,
         pub size: Cell<i32>,
         pub spin: RefCell<Option<gtk::TickCallbackId>>,
         pub tween: RefCell<Option<Rc<Tween>>>,
@@ -221,9 +223,13 @@ mod imp {
                 snapshot.append_fill(&path, gsk::FillRule::Winding, &widget.color());
             }
             if let Some(child) = widget.first_child() {
-                snapshot.push_fill(&path, gsk::FillRule::Winding);
-                widget.snapshot_child(&child, snapshot);
-                snapshot.pop();
+                if self.overflow.get() {
+                    widget.snapshot_child(&child, snapshot);
+                } else {
+                    snapshot.push_fill(&path, gsk::FillRule::Winding);
+                    widget.snapshot_child(&child, snapshot);
+                    snapshot.pop();
+                }
             }
         }
     }
@@ -281,7 +287,7 @@ pub fn path(kind: Kind, w: f32, h: f32, angle: f64) -> gsk::Path {
 
 impl Shape {
     /// `fill` paints the shape in the widget's CSS `color`; the child is
-    /// always clipped to it.
+    /// clipped to it unless `set_overflow` says otherwise.
     pub fn new(kind: Kind, size: i32, fill: bool, child: Option<&impl IsA<gtk::Widget>>) -> Self {
         let shape: Self = glib::Object::new();
         let imp = shape.imp();
@@ -295,6 +301,13 @@ impl Shape {
             child.set_parent(&shape);
         }
         shape
+    }
+
+    /// Lets what it holds draw past the outline: text on a sunny or a
+    /// burst would lose its corners in the dips between the points.
+    pub fn set_overflow(&self, on: bool) {
+        self.imp().overflow.set(on);
+        self.queue_draw();
     }
 
     /// A new size, for both sides.

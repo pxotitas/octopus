@@ -98,6 +98,9 @@ fn frame(id: &str, m: &Module, inside: &gtk::Widget, width: i32) -> gtk::Widget 
         let base = if id == "clock" { 46.0 } else { 36.0 };
         let size = ((base * m.scale.clamp(0.7, 1.5)).round() as i32).min(width - 4);
         let shape = Shape::new(kind, size, true, Some(inside));
+        // the clock's digits and the values reach into the dips of a sunny
+        // or a burst: clipped, they came out cut
+        shape.set_overflow(true);
         shape.add_css_class("bar-shape");
         shape.add_css_class(&format!("bg-{tinted}"));
         let outer = gtk::Box::new(gtk::Orientation::Vertical, 0);
