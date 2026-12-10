@@ -103,11 +103,9 @@ window.octopus-bar .clock-half {{ min-width: {clock}px; }}\n",
         let selector = format!("window.octopus-bar .bm-{id}");
         if (scale - 1.0).abs() > 0.01 {
             css.push_str(&format!(
-                "{selector} label.bar-icon {{ font-size: {:.0}px; }}\n{selector} .bar-value, {selector} .clock-half {{ font-size: {:.0}px; }}\n\
-{selector} .bar-nerd {{ font-size: {:.0}px; }}\n",
+                "{selector} label.bar-icon {{ font-size: {:.0}px; }}\n{selector} .bar-value, {selector} .clock-half {{ font-size: {:.0}px; }}\n",
                 icon as f64 * scale,
                 font as f64 * scale,
-                34.0 * scale,
             ));
         }
         let known = crate::bar::modules::COLORS.iter().any(|(c, _)| *c == m.color);

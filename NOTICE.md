@@ -14,5 +14,8 @@ parts of it come from other projects under the same license:
 
 each of those files says where it comes from in its first lines.
 
+the distro logos in `assets/distros/` come from [simple-icons](https://simpleicons.org),
+CC0-1.0; the logos themselves are their projects' trademarks.
+
 fonts and tools used at runtime (niri, matugen, matuwall, awww,
 gtk, material symbols, rubik) keep their own licenses.
