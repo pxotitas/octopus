@@ -43,19 +43,13 @@ fn value(text: &str) -> gtk::Label {
 pub fn glyph_widget(variant: &str, size: i32) -> gtk::Widget {
     use crate::bar::modules::{glyph, Glyph};
     match glyph(variant) {
-        Glyph::Nerd(c) => {
-            let label = gtk::Label::new(Some(c));
-            label.add_css_class("pm-arch");
-            label.upcast()
-        }
         Glyph::Symbol(name) => icon(name, "pm-logo").upcast(),
         Glyph::Art(file) => {
-            let path = crate::bar::art::logo_path().with_file_name(file);
-            let path = if path.exists() { path } else { crate::exec::config_dir().join("assets/logo.svg") };
-            let image = gtk::Image::from_file(path);
+            let image = gtk::Image::from_file(crate::bar::art::picture(file));
             image.set_pixel_size(size);
             image.upcast()
         }
+        Glyph::Auto => icon("computer", "pm-logo").upcast(),
     }
 }
 

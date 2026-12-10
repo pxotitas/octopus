@@ -3906,10 +3906,13 @@ window.octopus-bar .bm-controls {
 
 /* the logo */
 
-window.octopus-bar .bar-nerd {
-  font-family: "Symbols Nerd Font Mono", "JetBrainsMono Nerd Font Mono", "JetBrainsMono Nerd Font";
-  font-size: 34px;
-  color: @primary;
+/* it turns a little under the pointer, on the site's spring */
+window.octopus-bar .bar-turn {
+  transition: transform 560ms cubic-bezier(0.34, 1.5, 0.64, 1);
+}
+
+window.octopus-bar .bar-logo:hover .bar-turn {
+  transform: rotate(22.5deg);
 }
 
 window.octopus-bar label.bar-symbol {

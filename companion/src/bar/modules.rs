@@ -86,24 +86,47 @@ pub const COLORS: [Choice; 7] = [
 
 /// How the logo's glyph is drawn.
 pub enum Glyph {
-    /// A Nerd Font character.
-    Nerd(&'static str),
     /// A Material Symbols name.
     Symbol(&'static str),
-    /// A picture octopus writes in the theme's colors.
+    /// A picture octopus writes in the theme's colors, in its art cache.
     Art(&'static str),
+    /// The logo of the distro it runs on.
+    Auto,
 }
 
-pub const GLYPHS: [(&str, &str, Glyph); 20] = [
+pub const GLYPHS: [(&str, &str, Glyph); 42] = [
+    ("auto", "a sua distro", Glyph::Auto),
     ("octopus", "octopus", Glyph::Art("logo.svg")),
     ("octopus-line", "octopus, sem o cookie", Glyph::Art("octopus.svg")),
-    ("arch", "arch", Glyph::Nerd("\u{f303}")),
-    ("debian", "debian", Glyph::Nerd("\u{f306}")),
-    ("fedora", "fedora", Glyph::Nerd("\u{f30a}")),
-    ("nixos", "nixos", Glyph::Nerd("\u{f313}")),
-    ("ubuntu", "ubuntu", Glyph::Nerd("\u{f31b}")),
-    ("gentoo", "gentoo", Glyph::Nerd("\u{f30d}")),
-    ("linux", "linux", Glyph::Nerd("\u{f31a}")),
+    ("arch", "arch", Glyph::Art("distro-archlinux.svg")),
+    ("debian", "debian", Glyph::Art("distro-debian.svg")),
+    ("fedora", "fedora", Glyph::Art("distro-fedora.svg")),
+    ("nixos", "nixos", Glyph::Art("distro-nixos.svg")),
+    ("ubuntu", "ubuntu", Glyph::Art("distro-ubuntu.svg")),
+    ("cachyos", "cachyos", Glyph::Art("distro-cachyos.svg")),
+    ("endeavouros", "endeavouros", Glyph::Art("distro-endeavouros.svg")),
+    ("manjaro", "manjaro", Glyph::Art("distro-manjaro.svg")),
+    ("garuda", "garuda", Glyph::Art("distro-garudalinux.svg")),
+    ("artix", "artix", Glyph::Art("distro-artixlinux.svg")),
+    ("void", "void", Glyph::Art("distro-voidlinux.svg")),
+    ("gentoo", "gentoo", Glyph::Art("distro-gentoo.svg")),
+    ("opensuse", "opensuse", Glyph::Art("distro-opensuse.svg")),
+    ("mint", "mint", Glyph::Art("distro-linuxmint.svg")),
+    ("pop", "pop!_os", Glyph::Art("distro-popos.svg")),
+    ("elementary", "elementary", Glyph::Art("distro-elementary.svg")),
+    ("zorin", "zorin", Glyph::Art("distro-zorin.svg")),
+    ("alpine", "alpine", Glyph::Art("distro-alpinelinux.svg")),
+    ("kali", "kali", Glyph::Art("distro-kalilinux.svg")),
+    ("mx", "mx", Glyph::Art("distro-mxlinux.svg")),
+    ("solus", "solus", Glyph::Art("distro-solus.svg")),
+    ("slackware", "slackware", Glyph::Art("distro-slackware.svg")),
+    ("redhat", "red hat", Glyph::Art("distro-redhat.svg")),
+    ("centos", "centos", Glyph::Art("distro-centos.svg")),
+    ("rocky", "rocky", Glyph::Art("distro-rockylinux.svg")),
+    ("alma", "alma", Glyph::Art("distro-almalinux.svg")),
+    ("asahi", "asahi", Glyph::Art("distro-asahilinux.svg")),
+    ("freebsd", "freebsd", Glyph::Art("distro-freebsd.svg")),
+    ("linux", "linux", Glyph::Art("distro-linux.svg")),
     ("apps", "apps", Glyph::Symbol("apps")),
     ("search", "lupa", Glyph::Symbol("search")),
     ("grid_view", "grade", Glyph::Symbol("grid_view")),
@@ -111,14 +134,40 @@ pub const GLYPHS: [(&str, &str, Glyph); 20] = [
     ("blur_on", "pontos", Glyph::Symbol("blur_on")),
     ("auto_awesome", "brilhos", Glyph::Symbol("auto_awesome")),
     ("pets", "patinha", Glyph::Symbol("pets")),
-    ("rocket_launch", "foguete", Glyph::Symbol("rocket_launch")),
     ("spa", "flor", Glyph::Symbol("spa")),
     ("hexagon", "hexágono", Glyph::Symbol("hexagon")),
     ("menu", "menu", Glyph::Symbol("menu")),
 ];
 
+/// The glyph for a variant; "auto" is already resolved to a distro.
 pub fn glyph(variant: &str) -> &'static Glyph {
-    GLYPHS.iter().find(|(v, _, _)| *v == variant).map(|(_, _, g)| g).unwrap_or(&GLYPHS[2].2)
+    let variant = if variant == "auto" { crate::bar::art::this_distro() } else { variant };
+    GLYPHS.iter().find(|(v, _, _)| *v == variant).map(|(_, _, g)| g).unwrap_or(&GLYPHS[3].2)
+}
+
+/// The logo variant for an os-release ID (or one of its ID_LIKE).
+pub fn distro_logo(id: &str) -> Option<&'static str> {
+    let variant = match id {
+        "arch" | "archarm" => "arch",
+        "linuxmint" => "mint",
+        "opensuse" | "opensuse-tumbleweed" | "opensuse-leap" | "suse" | "sles" => "opensuse",
+        "pop" => "pop",
+        "rhel" => "redhat",
+        "almalinux" => "alma",
+        "fedora-asahi-remix" => "asahi",
+        "garuda" => "garuda",
+        "void" => "void",
+        "alpine" => "alpine",
+        "artix" => "artix",
+        "kali" => "kali",
+        "rocky" => "rocky",
+        "mx" => "mx",
+        other => other,
+    };
+    GLYPHS
+        .iter()
+        .find(|(v, _, g)| *v == variant && matches!(g, Glyph::Art(f) if f.starts_with("distro-")))
+        .map(|(v, _, _)| *v)
 }
 
 const ACTIONS: [Choice; 3] = [("launcher", "launcher (rofi)"), ("spotlight", "spotlight"), ("dash", "dash")];

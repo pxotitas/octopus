@@ -281,7 +281,7 @@ impl Module {
     pub fn default_for(id: &str) -> Self {
         let base = Self::default();
         match id {
-            "logo" => Self { variant: "arch".into(), action: "launcher".into(), ..base },
+            "logo" => Self { variant: "auto".into(), action: "launcher".into(), ..base },
             "workspaces" => Self { variant: "dots".into(), ..base },
             "clock" => Self { background: "primary".into(), shape: "bun".into(), variant: "24h".into(), ..base },
             "battery" => Self { text: true, ..base },
