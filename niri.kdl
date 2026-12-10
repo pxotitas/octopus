@@ -20,16 +20,19 @@ binds {
     Mod+A hotkey-overlay-title="dash" { spawn "octopus" "toggle" "dash"; }
     Mod+L hotkey-overlay-title="bloquear" { spawn "octopus" "lock"; }
 
-    XF86AudioRaiseVolume allow-when-locked=true { spawn "octopus" "volume" "up"; }
-    XF86AudioLowerVolume allow-when-locked=true { spawn "octopus" "volume" "down"; }
-    XF86AudioMute allow-when-locked=true { spawn "octopus" "volume" "mute"; }
-    Mod+XF86AudioMute allow-when-locked=true { spawn "octopus" "mic" "mute"; }
-    XF86AudioMicMute allow-when-locked=true { spawn "octopus" "mic" "mute"; }
-    XF86MonBrightnessUp allow-when-locked=true { spawn "octopus" "brightness" "up"; }
-    XF86MonBrightnessDown allow-when-locked=true { spawn "octopus" "brightness" "down"; }
-    XF86KbdBrightnessUp { spawn "octopus" "kbd" "up"; }
-    XF86KbdBrightnessDown { spawn "octopus" "kbd" "down"; }
-    XF86AudioPlay allow-when-locked=true { spawn "playerctl" "play-pause"; }
-    XF86AudioNext allow-when-locked=true { spawn "playerctl" "next"; }
-    XF86AudioPrev allow-when-locked=true { spawn "playerctl" "previous"; }
+    // held, the keyboard repeats them as fast as it types (60 a second
+    // here): each one would start an octopus client. the cooldown keeps
+    // them at a steady 10 a second; toggles do not repeat at all
+    XF86AudioRaiseVolume allow-when-locked=true cooldown-ms=100 { spawn "octopus" "volume" "up"; }
+    XF86AudioLowerVolume allow-when-locked=true cooldown-ms=100 { spawn "octopus" "volume" "down"; }
+    XF86AudioMute allow-when-locked=true repeat=false { spawn "octopus" "volume" "mute"; }
+    Mod+XF86AudioMute allow-when-locked=true repeat=false { spawn "octopus" "mic" "mute"; }
+    XF86AudioMicMute allow-when-locked=true repeat=false { spawn "octopus" "mic" "mute"; }
+    XF86MonBrightnessUp allow-when-locked=true cooldown-ms=100 { spawn "octopus" "brightness" "up"; }
+    XF86MonBrightnessDown allow-when-locked=true cooldown-ms=100 { spawn "octopus" "brightness" "down"; }
+    XF86KbdBrightnessUp cooldown-ms=100 { spawn "octopus" "kbd" "up"; }
+    XF86KbdBrightnessDown cooldown-ms=100 { spawn "octopus" "kbd" "down"; }
+    XF86AudioPlay allow-when-locked=true repeat=false { spawn "playerctl" "play-pause"; }
+    XF86AudioNext allow-when-locked=true repeat=false { spawn "playerctl" "next"; }
+    XF86AudioPrev allow-when-locked=true repeat=false { spawn "playerctl" "previous"; }
 }

@@ -27,6 +27,7 @@ fn socket_path() -> PathBuf {
 pub fn send(command: &str) -> std::io::Result<String> {
     let mut stream = UnixStream::connect(socket_path())?;
     stream.set_read_timeout(Some(Duration::from_secs(3)))?;
+    stream.set_write_timeout(Some(Duration::from_secs(1)))?;
     stream.write_all(command.as_bytes())?;
     stream.write_all(b"\n")?;
     let mut reply = String::new();
@@ -48,6 +49,9 @@ pub fn listen() -> std::io::Result<async_channel::Receiver<Request>> {
 
     std::thread::spawn(move || {
         for stream in listener.incoming().flatten() {
+            // one client at a time: one that never writes must not hold the rest
+            let _ = stream.set_read_timeout(Some(Duration::from_millis(500)));
+            let _ = stream.set_write_timeout(Some(Duration::from_millis(500)));
             let mut line = String::new();
             if BufReader::new(&stream).read_line(&mut line).is_err() {
                 continue;
