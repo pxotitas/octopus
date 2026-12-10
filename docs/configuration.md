@@ -12,7 +12,7 @@ a tree on the left: five big categories, each with its branches.
 - **bar**: the editor, presets, shape and anchoring
 - **panels**: dash, notifications, weather, music and calendar
 - **panels**: also the control center and the reminders
-- **desktop**: widgets (with each one's options) and the dock
+- **desktop**: the wallpaper (awww's options, changing it by itself), widgets (with each one's options) and the dock
 - **system**: lock screen and about
 
 `octopus settings bar/editor` (or just `octopus settings bar`) opens straight
@@ -40,12 +40,15 @@ the **+ add** under the bar opens a menu with two things:
 | `clock` | hours over minutes; opens the dash | 24 or 12 hours, background and shape (the bun too) |
 | `tray` | background apps | |
 | `battery` | a pill that fills up, with a bolt while charging | show the percentage |
-| `controls` | control center, wi-fi, bluetooth, sound, power | which buttons, in a drawer or always shown |
-| `cpu`, `memory`, `temperature` | usage and heat | show the value, background, corners |
+| `controls` | control center, wi-fi, bluetooth, sound, mic, brightness, keep awake, do not disturb, wallpapers, settings, lock, power | which buttons and their order, in a drawer or always shown, and whether the drawer slides out (even with the bar's animations off) |
+| `cpu`, `memory`, `temperature`, `disk` | usage and heat | show the value, background, corners |
+| `netspeed`, `uptime` | how fast things come down; how long it has been on | show the value, background, corners |
+| `keyboard` | the layout niri has on; a click switches it | show two letters of its name |
 | `brightness`, `volume` | scroll to change | show the value, background, corners |
 | `idle` | keeps the screen awake | background, corners |
 | `media` | play and pause | background, corners |
-| `notifications`, `power` | shortcuts | background, corners |
+| `notifications`, `spotlight`, `overview`, `screenshot`, `files`, `reminders`, `power`… | shortcuts | background, corners |
+| `divider` | a short line between groups | color |
 
 the **shape** behind a module is either rounded corners (pill, rounded,
 square) or any m3 shape: cookies, clovers, flower, sunny, burst… drawn in the
@@ -58,7 +61,11 @@ command, with a **test** button and how often it runs), a command for the
 click and a look. **edit module** in the inspector opens the same window.
 
 **presets** sets the whole bar at once: default, minimal, monitor, music and
-focus. **anchoring** chooses the side, the layer (below, on top, or over
+focus. **shape** picks the width, the spacing and the style: floating, flush
+(against the edge with concave corners) or **islands**, where the top, the
+middle and the bottom each get a card of their own. islands can float, hang
+the middle one from the edge like a **notch**, or hang all of them, each with
+concave corners where it meets the edge. **anchoring** chooses the side, the layer (below, on top, or over
 everything), whether windows keep out of its way, and the gaps to the edges.
 the bar changes when you apply, without restarting.
 
@@ -81,7 +88,8 @@ exclusive = true           # windows keep out of its way
 margin_top = 8             # gaps to the edges, when floating
 margin_bottom = 8
 margin_edge = 8
-style = "floating"         # or "flush": against the edge, concave corners
+style = "floating"         # "flush": against the edge, concave corners; "islands"
+islands = "notch"          # with islands: "float", "notch" (the middle hangs) or "attached"
 top = ["logo", "workspaces"]
 center = ["clock"]
 bottom = ["tray", "battery", "controls"]
@@ -90,11 +98,13 @@ bottom = ["tray", "battery", "controls"]
 background = "primary"     # none, tonal, primary, surface
 shape = "bun"              # bun (clock only), round, soft, square, or an m3 shape:
                            # cookie4…12, clover4, clover8, flower, sunny, burst…
-variant = "24h"            # the module's own: 12h; for the logo "octopus", "arch", "pets"…;
+variant = "24h"            # the module's own: 12h; for the logo "auto" (your distro),
+                           # "octopus", "arch", "nixos", "fedora", "cachyos", "pets"…;
                            # for workspaces dots, numbers, pills, squares, bars
 text = false               # the value under the icon
 action = ""                # the logo: launcher, spotlight or dash
-items = []                 # the controls' buttons
+items = []                 # the controls' buttons, in order
+motion = true              # the controls' drawer slides out, button by button
 
 [[bar.custom]]             # a module of your own; put "user-1" in top/center/bottom
 id = "user-1"
@@ -103,6 +113,26 @@ icon = "timer"             # a material symbol
 exec = "uptime -p"         # its output is the value (turn on text)
 interval = 60
 click = ""
+
+[wallpaper]                # how awww puts it on: every option of `awww img`
+folder = ""                # empty: matuwall's folder
+transition = "grow"        # simple, fade, left, right, top, bottom, wipe, wave, grow,
+                           # center, any, outer, random, none
+duration = 0.8             # seconds
+fps = 60
+step = 90                  # 1 to 255
+angle = 45                 # wipe and wave
+position = "center"        # where grow and outer start
+bezier = ".54,0,.34,.99"
+wave = "20,20"
+invert_y = false
+resize = "crop"            # crop, fit, stretch, no
+gravity = "center"         # what stays when cropping
+fill = "000000"            # around a picture that doesn't cover the screen
+filter = "Lanczos3"        # Nearest, Bilinear, CatmullRom, Mitchell, Lanczos3
+rotate = 0                 # minutes between changes; 0 never
+shuffle = true
+recolor = true             # the palette follows the picture
 
 [dash]
 page = "overview"          # or media, weather, wallpapers

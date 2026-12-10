@@ -13,7 +13,7 @@ the docs (this) live on the `eng` branch (and in portuguese on `pt-br`);
 │   │   ├── shell.rs      ties it all together: makes the panels, answers commands
 │   │   ├── popup.rs      layer windows that open and close animated
 │   │   ├── lazy.rs       panels built only when they open and dropped later
-│   │   ├── bar.rs        writes waybar's config from octopus.toml
+│   │   ├── bar/          the bar: one file per module in widgets/, the catalog in modules.rs
 │   │   ├── i18n.rs       portuguese → english
 │   │   ├── panels/       one file per panel (control center, dash, menus…)
 │   │   ├── launcher/     the spotlight (apps, calculator, files, reminders)
@@ -23,9 +23,9 @@ the docs (this) live on the `eng` branch (and in portuguese on `pt-br`);
 │   │   ├── services/     the system behind it all (audio, network, media, niri, reminders…)
 │   │   └── widgets/      reused pieces (shapes, animation, sliders…)
 │   └── style/octopus.css the css built into the binary
-├── waybar/           style.css, tray-arrow.c (the animated tray button)
 ├── scripts/          theme, battery, weather, lyrics, emoji, rofi, matuwall, localsend
-├── matugen/          color templates (companion, waybar, fuzzel, rofi, matuwall)
+├── assets/           the logo, the distro logos (distros/, from simple-icons) and .desktop files
+├── matugen/          color templates (companion, fuzzel, rofi, matuwall)
 ├── rofi/config.rasi  the rofi on Mod+D (its theme.rasi is generated)
 ├── niri.kdl          autostart and shortcuts, included from niri's config
 ├── octopus.toml      the settings (the settings window writes here)
@@ -39,11 +39,10 @@ the docs (this) live on the `eng` branch (and in portuguese on `pt-br`);
 |---|---|
 | `~/.local/bin/octopus` | the installed binary |
 | `~/.local/bin/octopus-theme` | link to `scripts/theme.sh` (matuwall calls it) |
-| `~/.config/waybar` | link to `~/.config/octopus/waybar` |
 | `~/.cache/octopus/target` | the rust build |
-| `~/.cache/octopus/tray-arrow.so` | the compiled tray module |
+| `~/.cache/octopus/art/` | the logos in the palette's colors |
 | `~/.cache/octopus/` | wallpaper thumbnails, covers, emojis |
 | `~/.local/state/octopus/` | color mode, most-opened apps, cached lyrics |
 
 generated files (don't edit, they're in `.gitignore`): `colors.css`,
-`waybar/colors.css`, `waybar/layout.css`, `rofi/theme.rasi`.
+`rofi/theme.rasi`.

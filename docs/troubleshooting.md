@@ -4,12 +4,22 @@
 the daemon died. running `GSK_RENDERER=gl octopus &` in a terminal shows the error.
 
 **the bar is gone or looks wrong**
-`octopus reload` writes its config again. if waybar died: `waybar &`.
-css errors show up when you run `waybar` in a terminal.
+the bar is part of the daemon: `octopus reload` reads its settings again, and
+`octopus restart` starts the whole daemon over. if waybar still starts from
+your own niri config, take that line out.
 
-**the tray arrow doesn't show**
-`~/.cache/octopus/tray-arrow.so` is missing. run `install.sh` again
-(it needs `gcc` and `gtk3`). without it the bar uses the text button.
+**a tray icon is missing**
+some apps register before their icon is ready; octopus asks again a few
+times over three seconds. if one still shows the generic icon, the app has
+no icon in your theme: run it from a terminal to see what it asks for.
+
+**holding the volume or brightness key**
+the keys repeat at most ten times a second (`cooldown-ms` in `niri.kdl`),
+however fast the keyboard repeats; mute and play don't repeat at all.
+
+**the daemon uses more memory after a while**
+panels closed for 45 seconds give their surface back, so opening many of them
+doesn't add up. the control center and the dash stay ready on purpose.
 
 **stuck on the lock screen**
 Ctrl+Alt+F2, log in, and `pkill -x octopus`. niri stays locked until a new
