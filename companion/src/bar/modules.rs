@@ -28,10 +28,14 @@ pub const CATALOG: &[Info] = &[
     info("tray", "bandeja", "keyboard_arrow_down", "os ícones dos apps em segundo plano", Group::Essentials),
     info("battery", "bateria", "battery_full", "uma pílula que enche de baixo pra cima", Group::Essentials),
     info("controls", "controles", "tune", "central de controle, wi-fi, bluetooth, som e energia", Group::Essentials),
+    info("divider", "divisor", "horizontal_rule", "um tracinho pra separar grupos", Group::Essentials),
     info("cpu", "processador", "memory", "o uso da cpu", Group::System),
     info("memory", "memória", "memory_alt", "o uso da ram", Group::System),
     info("temperature", "temperatura", "thermostat", "a temperatura da cpu", Group::System),
     info("disk", "disco", "hard_drive", "quanto do disco já foi usado", Group::System),
+    info("netspeed", "velocidade da rede", "swap_vert", "quanto está descendo agora", Group::System),
+    info("uptime", "tempo ligado", "timer", "há quanto tempo o computador está ligado", Group::System),
+    info("keyboard", "teclado", "keyboard", "o layout do teclado; clique pra trocar", Group::System),
     info("brightness", "brilho", "light_mode", "o brilho da tela; role pra mudar", Group::System),
     info("network", "wi-fi", "wifi", "a rede, solta; abre a lista de redes", Group::System),
     info("bluetooth", "bluetooth", "bluetooth", "o bluetooth, solto; abre os aparelhos", Group::System),
@@ -41,6 +45,11 @@ pub const CATALOG: &[Info] = &[
     info("volume", "volume", "volume_up", "o volume, solto; role pra mudar", Group::Media),
     info("mic", "microfone", "mic", "mutar o microfone; role pra mudar", Group::Media),
     info("notifications", "notificações", "notifications", "abre a central; clique direito silencia", Group::Shortcuts),
+    info("spotlight", "spotlight", "search", "a busca de apps, arquivos e contas", Group::Shortcuts),
+    info("overview", "visão geral", "overview_key", "a visão geral do niri", Group::Shortcuts),
+    info("screenshot", "captura", "screenshot_region", "um pedaço da tela; clique direito pega a tela toda", Group::Shortcuts),
+    info("files", "arquivos", "folder", "o octopus files", Group::Shortcuts),
+    info("reminders", "lembretes", "alarm", "lembretes e alarmes", Group::Shortcuts),
     info("clipboard", "área de transferência", "content_paste", "o histórico do que foi copiado", Group::Shortcuts),
     info("emoji", "emoji", "mood", "o seletor de emoji", Group::Shortcuts),
     info("wallpapers", "wallpapers", "wallpaper", "trocar o wallpaper", Group::Shortcuts),
@@ -216,20 +225,22 @@ pub fn options(id: &str) -> Vec<Opt> {
             "workspaces" => vec![Opt::Variant("estilo", &WORKSPACES)],
             "clock" => vec![Opt::Variant("formato", &HOURS), Opt::Text, Opt::Background, Opt::Shape { bun: true }],
             "battery" => vec![Opt::Variant("desenho", &BATTERY), Opt::Text],
-            "controls" => vec![Opt::Variant("botões", &DRAWER), Opt::Items(&CONTROLS)],
-            "tray" => vec![],
-            "cpu" | "memory" | "temperature" | "disk" | "brightness" | "volume" | "mic" => {
+            "controls" => vec![Opt::Variant("botões", &DRAWER), Opt::Motion, Opt::Items(&CONTROLS)],
+            "tray" | "divider" => vec![],
+            "cpu" | "memory" | "temperature" | "disk" | "brightness" | "volume" | "mic" | "netspeed" | "uptime" | "keyboard" => {
                 vec![Opt::Text, Opt::Background, Opt::Shape { bun: false }]
             }
             _ => vec![Opt::Background, Opt::Shape { bun: false }],
         }
     };
     list.push(Opt::Color);
-    list.push(Opt::Scale);
+    if id != "divider" {
+        list.push(Opt::Scale);
+    }
     list
 }
 
 /// Whether the look presets make sense for a module.
 pub fn takes_looks(id: &str) -> bool {
-    !matches!(id, "workspaces" | "battery" | "controls" | "tray")
+    !matches!(id, "workspaces" | "battery" | "controls" | "tray" | "divider")
 }

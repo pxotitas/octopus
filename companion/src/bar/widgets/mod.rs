@@ -7,6 +7,7 @@ mod battery;
 mod clock;
 mod controls;
 mod custom;
+mod keyboard;
 mod logo;
 mod meters;
 mod shortcuts;
@@ -64,11 +65,19 @@ pub fn build(id: &str, ctx: &Rc<Ctx>) -> Option<gtk::Widget> {
         "tray" => tray::build(ctx),
         "battery" => battery::build(&m, ctx)?,
         "controls" => controls::build(&m, ctx),
-        "cpu" | "memory" | "temperature" | "disk" => meters::build(id, &m, ctx),
+        "cpu" | "memory" | "temperature" | "disk" | "netspeed" | "uptime" => meters::build(id, &m, ctx),
+        "keyboard" => keyboard::build(&m, ctx),
+        "divider" => {
+            let line = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+            line.add_css_class("bar-divider");
+            line.set_halign(gtk::Align::Center);
+            line.upcast()
+        }
         "brightness" | "volume" | "mic" | "media" | "network" | "bluetooth" | "idle" | "dnd" => {
             toggles::build(id, &m, ctx)
         }
-        "notifications" | "clipboard" | "emoji" | "wallpapers" | "settings" | "lock" | "power" => {
+        "notifications" | "clipboard" | "emoji" | "wallpapers" | "settings" | "lock" | "power" | "spotlight"
+        | "overview" | "screenshot" | "files" | "reminders" => {
             shortcuts::build(id, ctx)
         }
         _ if id.starts_with("user-") => custom::build(id, &m, ctx)?,

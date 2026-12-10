@@ -3980,6 +3980,19 @@ window.octopus-bar .bm-logo {
   padding: 2px 0 6px;
 }
 
+window.octopus-bar .bar-button.activated {
+  color: @primary;
+}
+
+/* a short line between groups */
+window.octopus-bar .bar-divider {
+  min-height: 2px;
+  min-width: 14px;
+  margin: 4px 0;
+  border-radius: 999px;
+  background: @outline_variant;
+}
+
 /* workspaces: dots, the active one stretched into a pill */
 
 window.octopus-bar .bm-workspaces {
