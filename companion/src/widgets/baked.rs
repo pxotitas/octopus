@@ -5,11 +5,13 @@
 use std::cell::RefCell;
 
 use gtk::prelude::*;
-use gtk::{gdk, graphene};
+use gtk::{gdk, glib, graphene, gsk};
 
 #[derive(Default)]
 pub struct Baked {
-    last: RefCell<Option<(u64, gdk::Texture)>>,
+    /// The texture, its key, and the renderer that made it: a window that
+    /// gave its renderer back makes a new one, and the old texture with it.
+    last: RefCell<Option<(u64, gdk::Texture, glib::WeakRef<gsk::Renderer>)>>,
 }
 
 impl Baked {
@@ -19,16 +21,16 @@ impl Baked {
         let widget = widget.as_ref();
         let (w, h) = (widget.width() as f32, widget.height() as f32);
         let bounds = graphene::Rect::new(0.0, 0.0, w, h);
-        if let Some((k, texture)) = self.last.borrow().as_ref() {
-            if *k == key {
-                snapshot.append_texture(texture, &bounds);
-                return;
-            }
-        }
         let Some(renderer) = widget.native().and_then(|n| n.renderer()) else {
             draw(snapshot);
             return;
         };
+        if let Some((k, texture, made_by)) = self.last.borrow().as_ref() {
+            if *k == key && made_by.upgrade().as_ref() == Some(&renderer) {
+                snapshot.append_texture(texture, &bounds);
+                return;
+            }
+        }
         let scale = widget.scale_factor().max(1) as f32;
         let inner = gtk::Snapshot::new();
         inner.scale(scale, scale);
@@ -36,7 +38,7 @@ impl Baked {
         let Some(node) = inner.to_node() else { return };
         let texture = renderer.render_texture(&node, Some(&graphene::Rect::new(0.0, 0.0, w * scale, h * scale)));
         snapshot.append_texture(&texture, &bounds);
-        *self.last.borrow_mut() = Some((key, texture));
+        *self.last.borrow_mut() = Some((key, texture, renderer.downgrade()));
     }
 
     pub fn forget(&self) {
