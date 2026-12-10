@@ -19,6 +19,9 @@ use crate::i18n::t;
 use crate::icons;
 use crate::widgets::shape::{Kind, Shape};
 
+/// A change to one module, from the inspector.
+type EditModule = Rc<dyn Fn(Box<dyn FnOnce(&mut Module)>)>;
+
 struct Editor {
     ctx: Rc<Ctx>,
     side: gtk::Stack,
@@ -407,27 +410,26 @@ impl Editor {
                     t("o módulo inteiro, maior ou menor"),
                     &slider(0.7, 1.5, 0.05, m.scale, |v| format!("{:.0}%", v * 100.0), move |v| edit(Box::new(move |m| m.scale = v))),
                 )),
+                Opt::Motion => acts.push(inline(
+                    "animation",
+                    t("animar a gaveta"),
+                    t("os botões saem um depois do outro, mesmo com as animações da barra desligadas"),
+                    &switch(m.motion, move |on| edit(Box::new(move |m| m.motion = on))),
+                )),
                 Opt::Items(options) => {
                     let list = gtk::Box::new(gtk::Orientation::Vertical, 2);
-                    let edit = Rc::new(edit);
-                    for (value, label) in options.iter().copied() {
-                        let edit = edit.clone();
-                        let check = gtk::CheckButton::with_label(t(label));
-                        check.set_active(m.items.iter().any(|i| i == value));
-                        check.connect_toggled(move |c| {
-                            let active = c.is_active();
-                            edit(Box::new(move |m| {
-                                m.items.retain(|i| i != value);
-                                if active {
-                                    let rank = |v: &str| modules::CONTROLS.iter().position(|(c, _)| *c == v).unwrap_or(0);
-                                    let at = m.items.iter().filter(|i| rank(i) < rank(value)).count();
-                                    m.items.insert(at, value.into());
-                                }
-                            }));
-                        });
-                        list.append(&check);
-                    }
-                    acts.push(stacked("checklist", t("botões"), t("quais aparecem, na ordem da barra"), &list));
+                    list.add_css_class("ordered-items");
+                    let edit: EditModule = Rc::new(edit);
+                    // the ones on, in their order, then the rest
+                    let mut rows: Vec<(&'static str, bool)> = m
+                        .items
+                        .iter()
+                        .filter_map(|i| options.iter().find(|(v, _)| v == i).map(|(v, _)| (*v, true)))
+                        .collect();
+                    rows.extend(options.iter().filter(|(v, _)| !m.items.iter().any(|i| i == v)).map(|(v, _)| (*v, false)));
+                    let rows = Rc::new(std::cell::RefCell::new(rows));
+                    fill_items(&list, options, &rows, &edit);
+                    acts.push(stacked("checklist", t("botões"), t("quais aparecem e em que ordem; as setas mudam a ordem"), &list));
                 }
             }
         }
@@ -475,5 +477,61 @@ impl Editor {
         self.inspector.append(&buttons);
         // the preview marks the selection on its next rebuild
         self.ctx.edit(|_| {});
+    }
+}
+
+/// The control group's buttons: a check to show each, arrows to move it.
+/// Redrawn on every change, so the arrows always match the order.
+fn fill_items(
+    list: &gtk::Box,
+    options: &'static [(&'static str, &'static str)],
+    rows: &Rc<std::cell::RefCell<Vec<(&'static str, bool)>>>,
+    edit: &EditModule,
+) {
+    crate::widgets::clear(list);
+    let save = {
+        let (rows, edit) = (rows.clone(), edit.clone());
+        move || {
+            let items: Vec<String> = rows.borrow().iter().filter(|(_, on)| *on).map(|(v, _)| (*v).to_owned()).collect();
+            edit(Box::new(move |m| m.items = items));
+        }
+    };
+    let save = Rc::new(save);
+    let count = rows.borrow().len();
+    for (i, (value, on)) in rows.borrow().iter().copied().enumerate() {
+        let name = options.iter().find(|(v, _)| *v == value).map(|(_, l)| t(l)).unwrap_or(value);
+        let line = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        line.add_css_class("ordered-item");
+        if !on {
+            line.add_css_class("off");
+        }
+        let check = gtk::CheckButton::with_label(name);
+        check.set_active(on);
+        check.set_hexpand(true);
+        {
+            let (rows, save) = (rows.clone(), save.clone());
+            check.connect_toggled(move |c| {
+                if let Some(row) = rows.borrow_mut().get_mut(i) {
+                    row.1 = c.is_active();
+                }
+                save();
+            });
+        }
+        line.append(&check);
+        for (glyph, by) in [("arrow_upward", -1i32), ("arrow_downward", 1)] {
+            let to = i as i32 + by;
+            let button = icons::button(glyph, if by < 0 { t("subir") } else { t("descer") });
+            button.set_sensitive(on && to >= 0 && (to as usize) < count && rows.borrow()[to as usize].1);
+            let (rows, save, list, edit) = (rows.clone(), save.clone(), list.clone(), edit.clone());
+            button.connect_clicked(move |_| {
+                rows.borrow_mut().swap(i, to as usize);
+                save();
+                let (list, rows, edit) = (list.clone(), rows.clone(), edit.clone());
+                // not from inside the click: the button is about to go
+                gtk::glib::idle_add_local_once(move || fill_items(&list, options, &rows, &edit));
+            });
+            line.append(&button);
+        }
+        list.append(&line);
     }
 }
