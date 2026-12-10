@@ -31,6 +31,10 @@ um bloqueio novo destravar: `niri msg action spawn -- octopus` e depois
 ver se o matuwall tem `on_apply = ["octopus-theme {path}"]` e se
 `~/.local/bin/octopus-theme` existe.
 
+**onde ficam os logs**
+o daemon escreve em `~/.local/state/octopus/octopus.log`, não no terminal
+de onde ele foi aberto: `tail -f ~/.local/state/octopus/octopus.log`.
+
 **recompilar**
 ```
 cd ~/.config/octopus && ./install.sh
