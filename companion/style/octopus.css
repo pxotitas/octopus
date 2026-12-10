@@ -1603,38 +1603,30 @@ window.octopus-settings .ordered-item.off checkbutton label {
   transition: background 160ms ease;
 }
 
+.pm-divider {
+  min-width: 14px;
+  min-height: 2px;
+  margin: 4px 0;
+  border-radius: 999px;
+  background: @outline_variant;
+}
+
 .preview-zone.drop-hover {
   background: alpha(@primary, 0.12);
 }
 
-/* islands: the column goes, each zone is its own card */
-.bar-preview.islands {
-  background: none;
-  padding: 0;
+/* flush and short: hanging from the edge, square there */
+.bar-preview.hanging {
+  border-radius: 0 18px 18px 0;
 }
 
-.bar-preview.islands .preview-zone.preview-island {
-  background: @surface_container;
-  border-radius: 18px;
-  padding: 6px 0;
-  margin: 4px 0;
-}
-
-.bar-preview.islands .preview-zone.preview-island.attached {
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
-}
-
-.bar-preview.islands.right .preview-zone.preview-island.attached {
+.bar-preview.hanging.right {
   border-radius: 18px 0 0 18px;
 }
 
-.bar-preview.islands .preview-zone.preview-island.empty {
-  background: none;
-}
-
-.bar-preview.islands .preview-zone.drop-hover {
-  background: mix(@surface_container, @primary, 0.14);
+.pm-date {
+  font-size: 10px;
+  color: @on_surface_variant;
 }
 
 .preview-module {
@@ -1915,8 +1907,8 @@ button.module-card.create {
 .ws-pills .pm-dot.active { min-height: 22px; }
 .ws-squares .pm-dot { min-width: 12px; min-height: 12px; border-radius: 4px; }
 .ws-squares .pm-dot.active { min-width: 16px; min-height: 16px; }
-.ws-bars .pm-dot { min-width: 4px; min-height: 14px; }
-.ws-bars .pm-dot.active { min-height: 30px; }
+.ws-bars .pm-dot { min-width: 4px; min-height: 20px; }
+.ws-bars .pm-dot.active { min-height: 40px; }
 
 /* the battery, charging */
 
@@ -2191,7 +2183,110 @@ spinbutton {
 popover > contents {
   background: @surface_container_high;
   border-radius: 16px;
+  box-shadow: 0 4px 14px alpha(black, 0.18);
+  padding: 6px;
+}
+
+popover > arrow {
+  background: none;
+  border: none;
+}
+
+popover listview,
+popover list,
+popover scrolledwindow,
+popover viewport {
+  background: none;
+  color: @on_surface;
+}
+
+popover listview > row,
+popover list > row,
+popover modelbutton {
+  background: none;
+  border-radius: 12px;
+  padding: 8px 12px;
+  color: @on_surface;
+  transition: background 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+popover listview > row label,
+popover list > row label,
+popover modelbutton label {
+  color: @on_surface;
+}
+
+popover listview > row:hover,
+popover list > row:hover,
+popover modelbutton:hover {
+  background: alpha(@on_surface, 0.08);
+}
+
+popover listview > row:selected,
+popover list > row:selected {
+  background: @secondary_container;
+}
+
+popover listview > row:selected label,
+popover list > row:selected label {
+  color: @on_secondary_container;
+}
+
+popover row image,
+popover row check {
+  color: @primary;
+  -gtk-icon-style: symbolic;
+}
+
+dropdown > button > box > label {
+  color: @on_surface;
+}
+
+checkbutton {
+  padding: 2px 0;
+}
+
+checkbutton label {
+  color: @on_surface;
+}
+
+checkbutton check,
+checkbutton radio {
+  background: none;
+  border: 2px solid @on_surface_variant;
   box-shadow: none;
+  min-width: 14px;
+  min-height: 14px;
+  margin-right: 8px;
+  color: transparent;
+  -gtk-icon-source: none;
+  transition: background 160ms cubic-bezier(0.2, 0, 0, 1), border-color 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+checkbutton check {
+  border-radius: 4px;
+}
+
+checkbutton radio {
+  border-radius: 999px;
+}
+
+checkbutton check:checked,
+checkbutton radio:checked {
+  background: @primary;
+  border-color: @primary;
+  color: @on_primary;
+  -gtk-icon-source: -gtk-icontheme("object-select-symbolic");
+}
+
+checkbutton radio:checked {
+  box-shadow: inset 0 0 0 3px @surface_container;
+  -gtk-icon-source: none;
+}
+
+checkbutton check:hover,
+checkbutton radio:hover {
+  border-color: @primary;
 }
 
 /* emoji */
@@ -4115,7 +4210,6 @@ window.octopus-bar .bar-zone {
   padding: 2px 0;
 }
 
-window.octopus-bar .bar-island,
 window.octopus-bar .bar-concave {
   transition: background 220ms cubic-bezier(0.2, 0, 0, 1);
 }
@@ -4254,7 +4348,8 @@ window.octopus-bar .bar-workspaces .ws {
   margin: 3px 0;
   border-radius: 999px;
   background: @outline_variant;
-  transition: min-height 260ms cubic-bezier(0.2, 0, 0, 1), background 260ms cubic-bezier(0.2, 0, 0, 1);
+  /* the active one stretches past its length and settles, like jelly */
+  transition: min-height 460ms cubic-bezier(0.34, 1.5, 0.64, 1), min-width 460ms cubic-bezier(0.34, 1.5, 0.64, 1), background 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 window.octopus-bar .bar-workspaces .ws:hover {
@@ -4274,8 +4369,8 @@ window.octopus-bar .ws-pills .ws { min-width: 18px; min-height: 10px; }
 window.octopus-bar .ws-pills .ws.active { min-height: 24px; }
 window.octopus-bar .ws-squares .ws { min-width: 12px; min-height: 12px; border-radius: 4px; }
 window.octopus-bar .ws-squares .ws.active { min-width: 16px; min-height: 16px; }
-window.octopus-bar .ws-bars .ws { min-width: 4px; min-height: 14px; }
-window.octopus-bar .ws-bars .ws.active { min-height: 30px; }
+window.octopus-bar .ws-bars .ws { min-width: 4px; min-height: 20px; }
+window.octopus-bar .ws-bars .ws.active { min-height: 42px; }
 
 window.octopus-bar .ws-numbers .ws {
   min-width: 26px;
@@ -4401,4 +4496,77 @@ window.octopus-bar .bar-tray {
 
 .dock-trash.receiving {
   background: alpha(@error, 0.18);
+}
+
+window.octopus-bar .clock-date {
+  color: @on_surface_variant;
+}
+
+window.octopus-bar .clock-date-box {
+  margin-top: 2px;
+}
+
+/* the date on the bun: a third, smaller layer under the hours and minutes */
+window.octopus-bar .bun .clock-date-box {
+  background: @primary_container;
+  border-radius: 10px 10px 12px 12px;
+  padding: 3px 0;
+  margin-top: 1px;
+  transition: background 180ms ease;
+}
+
+window.octopus-bar .bun .clock-date {
+  color: @on_primary_container;
+}
+
+window.octopus-bar .bun:hover .clock-date-box {
+  background: @primary;
+}
+
+window.octopus-bar .bun:hover .clock-date {
+  color: @on_primary;
+}
+
+/* ── panels joined to the bar ─────────────────────────────────────────── */
+
+window.octopus-popup.attached .surface {
+  box-shadow: none;
+}
+
+window.octopus-popup.attached fillet {
+  color: @surface_container;
+}
+
+window.octopus-popup.attached .surface {
+  border-color: transparent;
+}
+
+window.octopus-popup.attach-left .surface { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+window.octopus-popup.attach-right .surface { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+
+/* ── motion ───────────────────────────────────────────────────────────── */
+
+/* a press squishes fast; letting go springs back past its size */
+window.octopus-bar .clickable {
+  transition: transform 460ms cubic-bezier(0.34, 1.5, 0.64, 1);
+}
+
+window.octopus-bar .clickable.pressed {
+  transform: scale(0.86);
+  transition: transform 90ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* a module on an m3 shape swells a little under the pointer */
+window.octopus-bar .shaped shape {
+  transition: transform 480ms cubic-bezier(0.34, 1.5, 0.64, 1);
+}
+
+window.octopus-bar .shaped:hover shape {
+  transform: scale(1.08);
+}
+
+/* buttons in the panels and the settings give under a press */
+window.octopus-popup button:active,
+window.octopus-settings button:active {
+  transform: scale(0.94);
 }

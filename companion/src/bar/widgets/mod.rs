@@ -28,6 +28,14 @@ use crate::services::Services;
 use crate::store::Store;
 use crate::widgets::shape::{Kind, Shape};
 
+/// How long the pointer rests on a module before a hover counts as a click.
+const DWELL: Duration = Duration::from_millis(180);
+
+thread_local! {
+    /// Set while a hover stands in for a click: panels then only open.
+    static HOVERING: Cell<bool> = const { Cell::new(false) };
+}
+
 /// What every module may reach.
 pub struct Ctx {
     pub services: Rc<Services>,
@@ -51,7 +59,13 @@ impl Ctx {
 
     pub fn command(&self, text: &str) -> impl Fn() + 'static {
         let (run, text) = (self.run.clone(), text.to_owned());
-        move || run(&text)
+        move || {
+            let hovering = HOVERING.with(Cell::get);
+            match text.strip_prefix("toggle ") {
+                Some(panel) if hovering => run(&format!("open {panel}")),
+                _ => run(&text),
+            }
+        }
     }
 }
 
@@ -71,6 +85,7 @@ pub fn build(id: &str, ctx: &Rc<Ctx>) -> Option<gtk::Widget> {
             let line = gtk::Box::new(gtk::Orientation::Horizontal, 0);
             line.add_css_class("bar-divider");
             line.set_halign(gtk::Align::Center);
+            line.set_valign(gtk::Align::Center);
             line.upcast()
         }
         "brightness" | "volume" | "mic" | "media" | "network" | "bluetooth" | "idle" | "dnd" => {
@@ -94,6 +109,9 @@ pub fn build(id: &str, ctx: &Rc<Ctx>) -> Option<gtk::Widget> {
     if id.starts_with("user-") {
         framed.add_css_class("bm-user");
     }
+    if m.hover {
+        framed.add_css_class("hover-click");
+    }
     Some(framed)
 }
 
@@ -101,12 +119,14 @@ pub fn build(id: &str, ctx: &Rc<Ctx>) -> Option<gtk::Widget> {
 fn frame(id: &str, m: &Module, inside: &gtk::Widget, width: i32) -> gtk::Widget {
     let tinted = if m.background == "none" { "tonal" } else { m.background.as_str() };
     if let Some(kind) = Kind::from_name(&m.shape) {
-        if matches!(id, "workspaces" | "controls" | "tray" | "battery") {
+        if matches!(id, "workspaces" | "controls" | "tray" | "battery" | "divider") {
             return holder(inside, m, id);
         }
         let base = if id == "clock" { 46.0 } else { 36.0 };
         let size = ((base * m.scale.clamp(0.7, 1.5)).round() as i32).min(width - 4);
         let shape = Shape::new(kind, size, true, Some(inside));
+        // a clock with its date is taller than the shape: it stretches
+        shape.set_hug(true);
         // the clock's digits and the values reach into the dips of a sunny
         // or a burst: clipped, they came out cut
         shape.set_overflow(true);
@@ -114,6 +134,7 @@ fn frame(id: &str, m: &Module, inside: &gtk::Widget, width: i32) -> gtk::Widget 
         shape.add_css_class(&format!("bg-{tinted}"));
         let outer = gtk::Box::new(gtk::Orientation::Vertical, 0);
         outer.set_halign(gtk::Align::Center);
+        outer.set_valign(gtk::Align::Center);
         outer.add_css_class("shaped");
         outer.append(&shape);
         return outer.upcast();
@@ -166,9 +187,20 @@ pub fn stacked(glyph: &str) -> (gtk::Box, gtk::Label, gtk::Label) {
 pub fn on_click(widget: &impl IsA<gtk::Widget>, button: u32, action: impl Fn() + 'static) {
     let click = gtk::GestureClick::new();
     click.set_button(button);
+    click.connect_pressed(|gesture, _, _, _| {
+        if let Some(w) = gesture.widget() {
+            w.add_css_class("pressed");
+        }
+    });
+    click.connect_stopped(|gesture| {
+        if let Some(w) = gesture.widget() {
+            w.remove_css_class("pressed");
+        }
+    });
     click.connect_released(move |gesture, _, x, y| {
-        let inside = gesture.widget().is_some_and(|w| w.contains(x, y));
-        if inside {
+        let Some(w) = gesture.widget() else { return };
+        w.remove_css_class("pressed");
+        if w.contains(x, y) {
             gesture.set_state(gtk::EventSequenceState::Claimed);
             action();
         }
@@ -178,7 +210,40 @@ pub fn on_click(widget: &impl IsA<gtk::Widget>, button: u32, action: impl Fn() +
 
 pub fn left(widget: &impl IsA<gtk::Widget>, action: impl Fn() + 'static) {
     widget.add_css_class("clickable");
-    on_click(widget, gdk::BUTTON_PRIMARY, action);
+    let action = Rc::new(action);
+    let click = action.clone();
+    on_click(widget, gdk::BUTTON_PRIMARY, move || click());
+    dwell(widget, action);
+}
+
+/// In a module set to open on hover, resting the pointer on something that
+/// clicks does what the click does, once each time the pointer comes in.
+fn dwell(widget: &impl IsA<gtk::Widget>, action: Rc<impl Fn() + 'static>) {
+    let motion = gtk::EventControllerMotion::new();
+    let timer: Rc<Cell<Option<glib::SourceId>>> = Rc::default();
+    let slot = timer.clone();
+    motion.connect_enter(move |m, _, _| {
+        let Some(w) = m.widget() else { return };
+        if !std::iter::successors(Some(w), |w| w.parent()).any(|w| w.has_css_class("hover-click")) {
+            return;
+        }
+        let (action, done) = (action.clone(), slot.clone());
+        let id = glib::timeout_add_local_once(DWELL, move || {
+            done.set(None);
+            HOVERING.with(|h| h.set(true));
+            action();
+            HOVERING.with(|h| h.set(false));
+        });
+        if let Some(old) = slot.replace(Some(id)) {
+            old.remove();
+        }
+    });
+    motion.connect_leave(move |_| {
+        if let Some(id) = timer.take() {
+            id.remove();
+        }
+    });
+    widget.add_controller(motion);
 }
 
 pub fn right(widget: &impl IsA<gtk::Widget>, action: impl Fn() + 'static) {

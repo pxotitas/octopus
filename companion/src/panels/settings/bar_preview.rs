@@ -87,8 +87,31 @@ fn contents(id: &str, m: &Module, bar: &Bar) -> gtk::Box {
                 half.add_css_class("pm-clock");
                 item.append(&half);
             }
+            let date = if m.date.is_empty() && m.text { "day" } else { m.date.as_str() };
+            if !date.is_empty() {
+                let locale = crate::i18n::locale();
+                let day = now.format("%-d").to_string();
+                let month = now.format_localized("%b", locale).to_string().to_lowercase();
+                let week = now.format_localized("%a", locale).to_string().to_lowercase();
+                let parts = match date {
+                    "weekday" => [week, day],
+                    "full" => [format!("{week} {day}"), month],
+                    _ => [day, month],
+                };
+                for text in parts {
+                    let part = gtk::Label::new(Some(text.trim_end_matches('.')));
+                    part.add_css_class("pm-date");
+                    item.append(&part);
+                }
+            }
         }
         "tray" => item.append(&icon("keyboard_arrow_down", "pm-icon")),
+        "divider" => {
+            let line = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+            line.add_css_class("pm-divider");
+            line.set_halign(gtk::Align::Center);
+            item.append(&line);
+        }
         "battery" => {
             // charging, to show the bolt
             let pill = gtk::Overlay::new();
@@ -152,7 +175,11 @@ fn contents(id: &str, m: &Module, bar: &Bar) -> gtk::Box {
                 "media" => ("play_arrow", ""),
                 "notifications" => ("notifications", ""),
                 "power" => ("power_settings_new", ""),
-                _ => ("help", ""),
+                "netspeed" => ("swap_vert", "1.2M"),
+                "uptime" => ("timer", "3h"),
+                "keyboard" => ("keyboard", "us"),
+                // the rest: their glyph from the catalog, never a question mark
+                other => (crate::bar::modules::find(other).map(|i| i.icon).unwrap_or("widgets"), ""),
             };
             item.append(&icon(glyph, if id == "power" { "pm-danger" } else { "pm-icon" }));
             if m.text && !sample.is_empty() {
@@ -245,13 +272,12 @@ impl Preview {
         let bar = self.ctx.get().bar.clone();
         self.column.set_size_request(bar.width as i32, 520);
         self.root.set_halign(if bar.right() { gtk::Align::End } else { gtk::Align::Start });
-        for class in ["flush", "floating", "islands", "right"] {
+        for class in ["flush", "floating", "hanging", "right"] {
             self.column.remove_css_class(class);
         }
-        let islands = bar.style == "islands";
-        self.column.add_css_class(match bar.style.as_str() {
-            "flush" => "flush",
-            "islands" => "islands",
+        self.column.add_css_class(match (bar.style.as_str(), bar.length.as_str()) {
+            ("flush", "fit") => "hanging",
+            ("flush", _) => "flush",
             _ => "floating",
         });
         if bar.right() {
@@ -261,20 +287,6 @@ impl Preview {
         for (index, list) in [&bar.top, &bar.center, &bar.bottom].into_iter().enumerate() {
             let zone = gtk::Box::new(gtk::Orientation::Vertical, bar.spacing as i32);
             zone.add_css_class("preview-zone");
-            if islands {
-                zone.add_css_class("preview-island");
-                let attached = match bar.islands.as_str() {
-                    "attached" => true,
-                    "float" => false,
-                    _ => index == 1,
-                };
-                if attached {
-                    zone.add_css_class("attached");
-                }
-                if list.is_empty() && self.hooks.is_none() {
-                    zone.add_css_class("empty");
-                }
-            }
             match index {
                 0 => zone.set_valign(gtk::Align::Start),
                 1 => {
@@ -386,4 +398,12 @@ pub fn where_is(bar: &crate::config::Bar, id: &str) -> Option<(usize, usize)> {
         .into_iter()
         .enumerate()
         .find_map(|(z, list)| list.iter().position(|m| m == id).map(|p| (z, p)))
+}
+
+/// The preview beside the page's controls.
+pub fn split(preview: &impl IsA<gtk::Widget>, controls: &impl IsA<gtk::Widget>) -> gtk::Box {
+    let split = gtk::Box::new(gtk::Orientation::Horizontal, 24);
+    split.append(preview);
+    split.append(controls);
+    split
 }

@@ -15,7 +15,13 @@ pub fn build(ctx: &Rc<Ctx>) -> gtk::Widget {
     let preview = Preview::new(ctx, None);
 
     let c = ctx.clone();
-    let side = choices(&[("left", "esquerda"), ("right", "direita")], &ctx.get().bar.position, move |v| c.edit(|cfg| cfg.bar.position = v.into()));
+    let side = choices(
+        &[("left", "esquerda"), ("right", "direita")],
+        &ctx.get().bar.position,
+        move |v| c.edit(|cfg| cfg.bar.position = v.into()),
+    );
+    let c = ctx.clone();
+    let attached = switch(ctx.get().bar.attached_panels, move |on| c.edit(|cfg| cfg.bar.attached_panels = on));
     let c = ctx.clone();
     let layer = choices(
         &[("bottom", "embaixo"), ("top", "em cima"), ("overlay", "por cima de tudo")],
@@ -40,6 +46,12 @@ pub fn build(ctx: &Rc<Ctx>) -> gtk::Widget {
         &stacked("swap_horiz", t("lado"), t("de que lado da tela"), &side),
         &stacked("layers", t("camada"), t("embaixo fica sob janelas flutuantes; por cima de tudo aparece até em tela cheia"), &layer),
         &inline("space_bar", t("reservar espaço"), t("as janelas não passam por baixo dela"), &exclusive),
+        &inline(
+            "join",
+            t("painéis colados"),
+            t("os painéis nascem da barra, com cantos côncavos onde encostam nela"),
+            &attached,
+        ),
     ]));
     controls.append(&label(t("distância das bordas")));
     controls.append(&group(&[
@@ -49,9 +61,7 @@ pub fn build(ctx: &Rc<Ctx>) -> gtk::Widget {
     ]));
     controls.append(&hint(t("encostada ignora as distâncias: ela fica colada na borda")));
 
-    let split = gtk::Box::new(gtk::Orientation::Horizontal, 24);
-    split.append(&preview.root);
-    split.append(&controls);
+    let split = super::bar_preview::split(&preview.root, &controls);
     column.append(&split);
     column.append(&hint(t("a barra muda ao aplicar, sem reiniciar")));
     let keep = preview.clone();

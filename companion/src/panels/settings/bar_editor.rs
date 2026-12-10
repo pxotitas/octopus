@@ -77,10 +77,18 @@ pub fn build(ctx: &Rc<Ctx>) -> gtk::Widget {
     left.append(&add);
     left.append(&editor.trash());
 
+    // the bar is tall: on a short screen its column scrolls, instead of
+    // making the window taller than the screen
+    let left_scroll = gtk::ScrolledWindow::builder()
+        .hscrollbar_policy(gtk::PolicyType::Never)
+        .propagate_natural_width(true)
+        .propagate_natural_height(true)
+        .child(&left)
+        .build();
     let split = gtk::Box::new(gtk::Orientation::Horizontal, 24);
-    split.set_vexpand(true);
-    split.append(&left);
+    split.append(&left_scroll);
     split.append(&side);
+    split.set_vexpand(true);
     column.append(&split);
 
     editor.select("clock");
@@ -395,7 +403,7 @@ impl Editor {
                 Opt::Text => acts.push(inline(
                     "pin",
                     t("mostrar o valor"),
-                    if id == "clock" { t("o dia do mês embaixo das horas") } else { t("o número embaixo do ícone") },
+                    t("o número embaixo do ícone"),
                     &switch(m.text, move |on| edit(Box::new(move |m| m.text = on))),
                 )),
                 Opt::Color => look.push(stacked(
@@ -415,6 +423,27 @@ impl Editor {
                     t("animar a gaveta"),
                     t("os botões saem um depois do outro, mesmo com as animações da barra desligadas"),
                     &switch(m.motion, move |on| edit(Box::new(move |m| m.motion = on))),
+                )),
+                Opt::Date(options) => {
+                    // the old switch meant the day under the hours
+                    let current = if m.date.is_empty() && m.text { "day" } else { m.date.as_str() };
+                    acts.push(stacked(
+                        "calendar_today",
+                        t("data"),
+                        t("embaixo das horas, no mesmo fundo"),
+                        &choices(options, current, move |v| {
+                            edit(Box::new(move |m| {
+                                m.date = v.into();
+                                m.text = false;
+                            }))
+                        }),
+                    ))
+                }
+                Opt::Hover => acts.push(inline(
+                    "back_hand",
+                    t("abrir no hover"),
+                    t("parar o ponteiro em cima faz o mesmo que clicar; painéis só abrem"),
+                    &switch(m.hover, move |on| edit(Box::new(move |m| m.hover = on))),
                 )),
                 Opt::Items(options) => {
                     let list = gtk::Box::new(gtk::Orientation::Vertical, 2);
