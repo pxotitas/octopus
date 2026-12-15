@@ -8,9 +8,7 @@ parts of it come from other projects under the same license:
 | what | from |
 |---|---|
 | `scripts/emoji.lua` (ported from python) | [impasto](https://github.com/andreumassanet/impasto), by andreu massanet, GPL-3.0 |
-| `scripts/weather.lua`, `scripts/lyrics.lua` (ported from python) | [velatura](https://github.com/pxdritz1/velatura), built on impasto, GPL-3.0 |
-| `companion/src/dock/` | ported to rust from velatura's dock (impasto's `DockService`), GPL-3.0 |
-| the lock screen's layout, the dock's magnification | after velatura |
+| `scripts/weather.lua` (ported from python) | [velatura](https://github.com/pxdritz1/velatura), built on impasto, GPL-3.0 |
 
 each of those files says where it comes from in its first lines.
 
