@@ -24,8 +24,6 @@ in rust + gtk4.
 
 <img src="https://raw.githubusercontent.com/pxotitas/octopus/eng/screenshots/clips/dash.webp" alt="the dash, with the music and its lyrics" width="100%">
 
-# 🚨 DISCLAIMER: i traduced the shell (docs, and readme) to english using AIs because im very bad on english. feel free to help translating the shell to english using the spanish and portuguese translations
-
 this branch is the shell itself: the companion, the scripts and the niri
 config. the docs, screenshots and clips live in branches of their own.
 
