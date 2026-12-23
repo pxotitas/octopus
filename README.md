@@ -49,6 +49,8 @@ include "~/.config/octopus/niri.kdl"
 
 the dependencies and everything else are in the [docs](https://pxotitas.github.io/octopus/docs/).
 
+any big question which isnt on docs, contact me on discord (@pxotitas)
+
 ## license
 
 gpl-3.0-or-later. some parts come from [impasto](https://github.com/andreumassanet/impasto)
