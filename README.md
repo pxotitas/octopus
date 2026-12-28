@@ -115,15 +115,15 @@ estão todas em [`screenshots/`](screenshots). clica num grupo pra abrir.
 
 a barra vertical na esquerda, e os widgets de desktop na direita: o clima e as contribuições no github, que dá pra mover e redimensionar.
 
-<img src="screenshots/desktop.webp" alt="desktop com a barra e a dock" width="100%">
+<img src="screenshots/desktop.png" alt="desktop com a barra e a dock" width="100%">
 
 uma notificação, com o ícone do app.
 
-<img src="screenshots/notification.webp" alt="uma notificação" width="100%">
+<img src="screenshots/notification.png" alt="uma notificação" width="100%">
 
 o osd, pra volume e brilho.
 
-<img src="screenshots/osd.webp" alt="osd de volume" width="100%">
+<img src="screenshots/osd.png" alt="osd de volume" width="100%">
 
 </details>
 
@@ -131,7 +131,7 @@ o osd, pra volume e brilho.
 <summary><b>central de controle</b>: atalhos, sliders, player e notificações</summary>
 <br>
 
-<img src="screenshots/control-center.webp" alt="central de controle" width="100%">
+<img src="screenshots/control-center.png" alt="central de controle" width="100%">
 
 </details>
 
@@ -141,11 +141,11 @@ o osd, pra volume e brilho.
 
 a visão geral, que abre pelo relógio da barra: rail de navegação, um relógio analógico num cookie, e as notificações em cima de um card de clima pequeno.
 
-<img src="screenshots/dash.webp" alt="visão geral do dash" width="100%">
+<img src="screenshots/dash.png" alt="visão geral do dash" width="100%">
 
 a aba de wallpapers; escolher um também gera a paleta.
 
-<img src="screenshots/wallpapers.webp" alt="seletor de wallpaper no dash" width="100%">
+<img src="screenshots/wallpapers.png" alt="seletor de wallpaper no dash" width="100%">
 
 </details>
 
@@ -155,21 +155,21 @@ a aba de wallpapers; escolher um também gera a paleta.
 
 agora: métricas em shapes m3, o arco do sol e a lua, as próximas 24 horas e os dias.
 
-<img src="screenshots/weather.webp" alt="a aba de clima" width="100%">
+<img src="screenshots/weather.png" alt="a aba de clima" width="100%">
 
 <code>&gt; amanhã</code>: um dia, e como ele fica comparado com hoje.
 
-<img src="screenshots/weather-tomorrow.webp" alt="o clima de amanhã" width="100%">
+<img src="screenshots/weather-tomorrow.png" alt="o clima de amanhã" width="100%">
 
 <code>&gt; ontem</code>: tem uma semana pra trás também.
 
-<img src="screenshots/weather-yesterday.webp" alt="o clima de ontem" width="100%">
+<img src="screenshots/weather-yesterday.png" alt="o clima de ontem" width="100%">
 
 <code>&gt; semana</code> e <code>&gt; fim de semana</code>: os dias em shapes, com o mais quente, o mais fresco e o mais chuvoso.
 
-<img src="screenshots/weather-week.webp" alt="o clima da semana" width="100%">
+<img src="screenshots/weather-week.png" alt="o clima da semana" width="100%">
 
-<img src="screenshots/weather-weekend.webp" alt="o clima do fim de semana" width="100%">
+<img src="screenshots/weather-weekend.png" alt="o clima do fim de semana" width="100%">
 
 </details>
 
@@ -179,15 +179,15 @@ agora: métricas em shapes m3, o arco do sol e a lua, as próximas 24 horas e os
 
 wi-fi
 
-<img src="screenshots/wifi.webp" alt="menu de wi-fi" width="100%">
+<img src="screenshots/wifi.png" alt="menu de wi-fi" width="100%">
 
 bluetooth
 
-<img src="screenshots/bluetooth.webp" alt="menu de bluetooth" width="100%">
+<img src="screenshots/bluetooth.png" alt="menu de bluetooth" width="100%">
 
 som, com saída, microfone e dispositivos
 
-<img src="screenshots/audio.webp" alt="menu de som" width="100%">
+<img src="screenshots/audio.png" alt="menu de som" width="100%">
 
 bandeja
 
@@ -195,7 +195,7 @@ bandeja
 
 energia
 
-<img src="screenshots/power.webp" alt="menu de energia" width="100%">
+<img src="screenshots/power.png" alt="menu de energia" width="100%">
 
 </details>
 
@@ -205,11 +205,11 @@ energia
 
 o spotlight (mod+space): apps, `=` pra conta, `/` pra arquivos e `>` pra energia.
 
-<img src="screenshots/launcher.webp" alt="spotlight" width="100%">
+<img src="screenshots/launcher.png" alt="spotlight" width="100%">
 
 o rofi (mod+d), com os apps ordenados pelo uso.
 
-<img src="screenshots/rofi.webp" alt="rofi" width="100%">
+<img src="screenshots/rofi.png" alt="rofi" width="100%">
 
 </details>
 
@@ -219,11 +219,11 @@ o rofi (mod+d), com os apps ordenados pelo uso.
 
 clipboard (mod+shift+v)
 
-<img src="screenshots/clipboard.webp" alt="histórico do clipboard" width="100%">
+<img src="screenshots/clipboard.png" alt="histórico do clipboard" width="100%">
 
 emoji (mod+.)
 
-<img src="screenshots/emoji.webp" alt="seletor de emoji" width="100%">
+<img src="screenshots/emoji.png" alt="seletor de emoji" width="100%">
 
 </details>
 
@@ -231,7 +231,7 @@ emoji (mod+.)
 <summary><b>configurações</b>: cores, idioma, barra, widgets e dock</summary>
 <br>
 
-<img src="screenshots/settings.webp" alt="janela de configurações" width="100%">
+<img src="screenshots/settings.png" alt="janela de configurações" width="100%">
 
 </details>
 
