@@ -20,7 +20,6 @@ const STAGGER: f64 = 0.09;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum State {
-    Opening,
     Open,
     Closing,
     Closed,
@@ -59,7 +58,8 @@ fn place(fixed: &gtk::Fixed, items: &[gtk::Button], progress: f64) {
         let along = (i + 1) as f64 / count as f64;
         let x = (WIDTH / 2 - LABEL - GAP - ICON / 2) as f64 + BEND * along * along * eased;
         let y = height - STEP * ((i + 1) as f64 * eased);
-        let transform = gsk::Transform::new().translate(&graphene::Point::new(x.round() as f32, y.round() as f32));
+        let transform = gsk::Transform::new()
+            .translate(&graphene::Point::new(x.round() as f32, y.round() as f32));
         fixed.set_child_transform(item, Some(&transform));
         item.set_opacity((local * 2.0).min(1.0));
     }
@@ -133,7 +133,7 @@ impl Fan {
                 fixed: fixed.clone(),
                 items,
                 tween: tween.clone(),
-                state: Cell::new(State::Opening),
+                state: Cell::new(State::Open),
             };
 
             let keys = gtk::EventControllerKey::new();
@@ -154,12 +154,12 @@ impl Fan {
             let pop = popover.clone();
             popover.connect_closed(move |_| {
                 let Some(fan) = weak.upgrade() else { return };
-                if fan.state.get() != State::Closing && fan.state.get() != State::Closed {
+                if fan.state.get() == State::Open {
                     pop.popup();
                     fan.close();
                     return;
                 }
-                if fan.state.replace(State::Closed) != State::Closed {
+                if fan.state.replace(State::Closed) == State::Closing {
                     let pop = pop.clone();
                     glib::idle_add_local_once(move || pop.unparent());
                     on_closed();
@@ -173,7 +173,6 @@ impl Fan {
         fan.popover.set_parent(parent);
         fan.popover.popup();
 
-        let weak = Rc::downgrade(&fan);
         let fixed = fan.fixed.clone();
         let items = fan.items.clone();
         fan.tween.animate(
@@ -182,13 +181,7 @@ impl Fan {
             260 + 30 * fan.items.len() as u32,
             LINEAR,
             move |p| place(&fixed, &items, p),
-            move || {
-                if let Some(fan) = weak.upgrade() {
-                    if fan.state.get() == State::Opening {
-                        fan.state.set(State::Open);
-                    }
-                }
-            },
+            || {},
         );
         fan
     }
