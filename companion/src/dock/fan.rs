@@ -136,13 +136,25 @@ impl Fan {
                 state: Cell::new(State::Opening),
             };
 
+            let keys = gtk::EventControllerKey::new();
+            keys.set_propagation_phase(gtk::PropagationPhase::Capture);
+            let keys_weak = weak.clone();
+            keys.connect_key_pressed(move |_, key, _, _| {
+                if key == gdk::Key::Escape {
+                    if let Some(fan) = keys_weak.upgrade() {
+                        fan.close();
+                    }
+                    return glib::Propagation::Stop;
+                }
+                glib::Propagation::Proceed
+            });
+            popover.add_controller(keys);
+
             let weak = weak.clone();
             let pop = popover.clone();
             popover.connect_closed(move |_| {
                 let Some(fan) = weak.upgrade() else { return };
                 if fan.state.get() != State::Closing && fan.state.get() != State::Closed {
-                    // GTK closes modal popovers itself on Escape and outside
-                    // clicks. Reopen it to let the same reverse animation run.
                     pop.popup();
                     fan.close();
                     return;
@@ -186,6 +198,7 @@ impl Fan {
             return;
         }
         self.state.set(State::Closing);
+        self.popover.set_autohide(false);
         let progress = self.tween.get();
         let duration = ((260 + 30 * self.items.len() as u32) as f64 * progress).round() as u32;
         let fixed = self.fixed.clone();
