@@ -122,7 +122,8 @@ impl Downloads {
     }
 
     fn fan(self: &Rc<Self>) {
-        if let Some(fan) = self.open.borrow().as_ref() {
+        let open = self.open.borrow().clone();
+        if let Some(fan) = open {
             fan.close();
             return;
         }
