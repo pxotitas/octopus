@@ -35,9 +35,26 @@ jobs:
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Build Octopus
+        run: nix build .#default --print-build-logs
+
+      - name: Check Cachix configuration
+        id: cache-config
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          CACHIX_CACHE: ${{ vars.CACHIX_CACHE }}
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+        run: |
+          if [ -n "$CACHIX_CACHE" ] && [ -n "$CACHIX_AUTH_TOKEN" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Cachix is not configured; skipping binary cache publication."
+          fi
+
       - name: Configure Cachix
         id: cachix
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CACHIX_CACHE != '' && env.CACHIX_AUTH_TOKEN != ''
+        if: steps.cache-config.outputs.enabled == 'true'
         uses: cachix/cachix-action@v15
         env:
           CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
@@ -45,9 +62,6 @@ jobs:
           name: ${{ vars.CACHIX_CACHE }}
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
           skipPush: true
-
-      - name: Build Octopus
-        run: nix build .#default --print-build-logs
 
       - name: Push closure to Cachix
         id: push-cache
@@ -65,8 +79,6 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-
       - name: Update rolling edge release
         uses: actions/github-script@v7
         with:
