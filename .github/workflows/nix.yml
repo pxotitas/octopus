@@ -86,7 +86,15 @@ jobs:
             const { owner, repo } = context.repo;
             const ref = "tags/edge";
 
+            let edgeExists = true;
             try {
+              await github.rest.git.getRef({ owner, repo, ref });
+            } catch (error) {
+              if (error.status !== 404) throw error;
+              edgeExists = false;
+            }
+
+            if (edgeExists) {
               await github.rest.git.updateRef({
                 owner,
                 repo,
@@ -94,8 +102,7 @@ jobs:
                 sha: context.sha,
                 force: true,
               });
-            } catch (error) {
-              if (error.status !== 404) throw error;
+            } else {
               await github.rest.git.createRef({
                 owner,
                 repo,
