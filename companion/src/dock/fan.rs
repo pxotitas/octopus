@@ -112,10 +112,10 @@ impl Fan {
             let title = if items.is_empty() { t("nada novo · abrir a pasta") } else { t("abrir a pasta") };
             let more = row(title, &arrow);
             let folder = folder.to_owned();
-            let weak = weak.clone();
+            let more_weak = weak.clone();
             more.connect_clicked(move |_| {
                 crate::exec::spawn("octopus", &["files", &folder]);
-                if let Some(fan) = weak.upgrade() {
+                if let Some(fan) = more_weak.upgrade() {
                     fan.close();
                 }
             });
