@@ -155,6 +155,7 @@ impl Fan {
             popover.connect_closed(move |_| {
                 let Some(fan) = weak.upgrade() else { return };
                 if fan.state.get() == State::Open {
+                    // GTK hides it before emitting `closed`; reopen it to animate the dismissal.
                     pop.popup();
                     fan.close();
                     return;
