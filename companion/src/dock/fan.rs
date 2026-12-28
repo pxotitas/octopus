@@ -18,7 +18,7 @@ const BEND: f64 = 78.0;
 const WIDTH: i32 = 2 * (LABEL + GAP + ICON);
 const STAGGER: f64 = 0.09;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq)]
 enum State {
     Open,
     Closing,
