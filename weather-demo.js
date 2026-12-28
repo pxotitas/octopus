@@ -25,10 +25,10 @@
       const hit = answers.find(([, keys]) => keys.some((k) => words === fold(k) || (k && words.includes(fold(k)))));
       if (!hit) return;
       const [name] = hit;
-      if (picture.getAttribute("src").endsWith(`${name}.webp`)) return;
+      if (picture.getAttribute("src").endsWith(`${name}.png`)) return;
       picture.classList.add("swap");
       setTimeout(() => {
-        picture.src = `${base}${name}.webp`;
+        picture.src = `${base}${name}.png`;
         picture.classList.remove("swap");
       }, 160);
       caption.textContent = `> ${text.replace(/^>\s*/, "") || caption.dataset.now}`;

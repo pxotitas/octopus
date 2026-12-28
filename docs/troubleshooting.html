@@ -68,6 +68,7 @@
 <p><strong>the daemon uses more memory after a while</strong><br>panels closed for 45 seconds give their surface back, so opening many of them<br>doesn't add up. the control center and the dash stay ready on purpose.</p>
 <p><strong>stuck on the lock screen</strong><br>Ctrl+Alt+F2, log in, and <code>pkill -x octopus</code>. niri stays locked until a new<br>lock unlocks it: <code>niri msg action spawn -- octopus</code> and then <code>octopus lock</code><br>again, or log out.</p>
 <p><strong>colors don't change</strong><br>check that matuwall has <code>on_apply = [&quot;octopus-theme {path}&quot;]</code> and that<br><code>~/.local/bin/octopus-theme</code> exists.</p>
+<p><strong>where the logs are</strong><br>the daemon writes to <code>~/.local/state/octopus/octopus.log</code>, not to the<br>terminal it was started from: <code>tail -f ~/.local/state/octopus/octopus.log</code>.</p>
 <p><strong>recompile</strong></p>
 <pre><code>cd ~/.config/octopus &amp;&amp; ./install.sh
 octopus restart</code></pre>

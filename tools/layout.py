@@ -61,7 +61,7 @@ def structured(lang):
             "url": SITE + t["root"],
             "downloadUrl": REPO,
             "codeRepository": REPO,
-            "screenshot": SITE + "assets/screenshots/dash.webp",
+            "screenshot": SITE + "assets/screenshots/dash.png",
             "image": SITE + "assets/banner.png",
             "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
             "author": {"@type": "Person", "name": "pxotitas", "url": "https://github.com/pxotitas"},

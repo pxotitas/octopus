@@ -68,6 +68,7 @@
 <p><strong>o daemon usa mais memória com o tempo</strong><br>painéis fechados há 45 segundos devolvem a superfície deles, então abrir<br>vários não vai somando. a central de controle e o dash ficam prontos de<br>propósito.</p>
 <p><strong>tela travada no bloqueio</strong><br>Ctrl+Alt+F2, entrar, e <code>pkill -x octopus</code>. o niri continua bloqueado até<br>um bloqueio novo destravar: <code>niri msg action spawn -- octopus</code> e depois<br><code>octopus lock</code> de novo, ou sair da sessão.</p>
 <p><strong>cores não mudam</strong><br>ver se o matuwall tem <code>on_apply = [&quot;octopus-theme {path}&quot;]</code> e se<br><code>~/.local/bin/octopus-theme</code> existe.</p>
+<p><strong>onde ficam os logs</strong><br>o daemon escreve em <code>~/.local/state/octopus/octopus.log</code>, não no terminal<br>de onde ele foi aberto: <code>tail -f ~/.local/state/octopus/octopus.log</code>.</p>
 <p><strong>recompilar</strong></p>
 <pre><code>cd ~/.config/octopus &amp;&amp; ./install.sh
 octopus restart</code></pre>

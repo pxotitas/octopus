@@ -1,5 +1,7 @@
 """The media page: the full video, the clips, the screenshots and the brand."""
 
+from pathlib import Path
+
 CLIPS = [
     ("dash", {"en": ("dash", "overview, then the music with its synced lyrics"), "pt": ("dash", "visão geral, depois a música com a letra sincronizada")}),
     ("calendar", {"en": ("calendar", "your events in the dash, a day at a time"), "pt": ("calendário", "seus eventos no dash, um dia por vez")}),
@@ -97,8 +99,8 @@ def render(lang, rel):
     groups = []
     for anchor, shape, heading, shots in GROUPS:
         buttons = "\n".join(
-            f"""  <button class="shot" type="button" data-full="{a}/screenshots/{name}.webp" data-label="{label[lang]}">
-    <img src="{a}/screenshots/thumbs/{name}.webp" alt="{label[lang]}" loading="lazy">
+            f"""  <button class="shot" type="button" data-full="{a}/screenshots/{name}.{'png' if (Path(__file__).parent.parent / 'assets/screenshots' / (name + '.png')).exists() else 'webp'}" data-label="{label[lang]}">
+    <img src="{a}/screenshots/thumbs/{name}.{'png' if (Path(__file__).parent.parent / 'assets/screenshots' / (name + '.png')).exists() else 'webp'}" alt="{label[lang]}" loading="lazy">
     <span>{label[lang]}</span>
   </button>"""
             for name, label in shots
