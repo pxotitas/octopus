@@ -19,7 +19,7 @@ pub struct Downloads {
     latest: Cell<i64>,
     folder: PathBuf,
     hold: Rc<dyn Fn(bool)>,
-    open: RefCell<Option<gtk::Popover>>,
+    open: RefCell<Option<Rc<super::fan::Fan>>>,
     _monitor: Option<gio::FileMonitor>,
 }
 
@@ -71,7 +71,7 @@ impl Downloads {
         button.set_tooltip_text(Some("downloads"));
         let column = gtk::Box::new(gtk::Orientation::Vertical, 4);
         let icon = gtk::Image::from_icon_name("folder-download");
-        icon.set_pixel_size(size + 6);
+        icon.set_pixel_size(size);
         column.append(&icon);
         let spacer = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         spacer.add_css_class("dock-dots");
@@ -122,21 +122,24 @@ impl Downloads {
     }
 
     fn fan(self: &Rc<Self>) {
-        if let Some(popover) = self.open.borrow_mut().take() {
-            popover.popdown();
+        let open = self.open.borrow().clone();
+        if let Some(fan) = open {
+            fan.close();
             return;
         }
-        let popover = super::fan::open(&self.button, &self.folder.to_string_lossy(), newest(&self.folder));
         (self.hold)(true);
         let weak = Rc::downgrade(self);
-        popover.connect_closed(move |pop| {
-            let pop = pop.clone();
-            glib::idle_add_local_once(move || pop.unparent());
-            if let Some(d) = weak.upgrade() {
-                d.open.borrow_mut().take();
-                (d.hold)(false);
-            }
-        });
-        *self.open.borrow_mut() = Some(popover);
+        let fan = super::fan::Fan::open(
+            &self.button,
+            &self.folder.to_string_lossy(),
+            newest(&self.folder),
+            Rc::new(move || {
+                if let Some(d) = weak.upgrade() {
+                    d.open.borrow_mut().take();
+                    (d.hold)(false);
+                }
+            }),
+        );
+        *self.open.borrow_mut() = Some(fan);
     }
 }
