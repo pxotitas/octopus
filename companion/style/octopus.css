@@ -2505,11 +2505,8 @@ gridview.emoji-grid > child:selected {
 
 /* the downloads fan, over the dock */
 
-.dock-fan > contents {
+window.dock-fan {
   background: transparent;
-  border: none;
-  box-shadow: none;
-  padding: 0;
 }
 
 button.fan-item,
@@ -2526,6 +2523,8 @@ button.fan-item:active {
   color: @on_surface;
   border-radius: 999px;
   padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 500;
   transition: background 180ms cubic-bezier(0.2, 0, 0, 1), color 180ms cubic-bezier(0.2, 0, 0, 1);
 }
 

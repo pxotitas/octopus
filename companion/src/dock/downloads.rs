@@ -3,23 +3,23 @@
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::time::Duration;
 
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
-use crate::widgets::anim::{self, Tween};
 
 const SHOWN: usize = 7;
 const NEW_FOR: i64 = 7 * 24 * 60 * 60;
 
 pub struct Downloads {
     pub button: gtk::Button,
-    icon: gtk::Image,
-    hop: Rc<Tween>,
+    icon: gtk::Picture,
+    size: i32,
     latest: Cell<i64>,
     folder: PathBuf,
     hold: Rc<dyn Fn(bool)>,
-    open: RefCell<Option<gtk::Popover>>,
+    open: RefCell<Option<Rc<super::fan::Fan>>>,
     _monitor: Option<gio::FileMonitor>,
 }
 
@@ -70,9 +70,10 @@ impl Downloads {
         button.add_css_class("dock-item");
         button.set_tooltip_text(Some("downloads"));
         let column = gtk::Box::new(gtk::Orientation::Vertical, 4);
-        let icon = gtk::Image::from_icon_name("folder-download");
-        icon.set_pixel_size(size);
-        icon.set_halign(gtk::Align::Center);
+        let icon = gtk::Picture::new();
+        icon.set_can_shrink(true);
+        icon.set_content_fit(gtk::ContentFit::Contain);
+        icon.set_size_request(size, size);
         column.append(&icon);
         let spacer = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         spacer.add_css_class("dock-dots");
@@ -82,7 +83,7 @@ impl Downloads {
         let monitor = gio::File::for_path(&folder)
             .monitor_directory(gio::FileMonitorFlags::WATCH_MOVES, gio::Cancellable::NONE)
             .ok();
-        let this = Rc::new(Self { button, icon, hop: Tween::new(0.0), latest: Cell::new(0), folder, hold, open: RefCell::default(), _monitor: monitor });
+        let this = Rc::new(Self { button, icon, size, latest: Cell::new(0), folder, hold, open: RefCell::default(), _monitor: monitor });
         if let Some(monitor) = &this._monitor {
             let weak = Rc::downgrade(&this);
             monitor.connect_changed(move |_, _, _, _| {
@@ -91,6 +92,12 @@ impl Downloads {
                 }
             });
         }
+        let weak = Rc::downgrade(&this);
+        this.button.connect_realize(move |_| {
+            if let Some(d) = weak.upgrade() {
+                d.draw();
+            }
+        });
         let weak = Rc::downgrade(&this);
         this.button.connect_clicked(move |_| {
             if let Some(d) = weak.upgrade() {
@@ -101,43 +108,45 @@ impl Downloads {
         this
     }
 
+    /// Looked up at the magnified size, as the apps' icons are.
+    fn draw(&self) {
+        let large = (self.size as f64 * super::MAGNIFY).ceil() as i32;
+        let theme = gtk::IconTheme::for_display(&self.button.display());
+        let paintable = theme.lookup_icon(
+            "folder-download",
+            &["folder"],
+            large,
+            self.button.scale_factor(),
+            gtk::TextDirection::None,
+            gtk::IconLookupFlags::empty(),
+        );
+        self.icon.set_paintable(Some(&paintable));
+    }
+
     fn notice(&self) {
         let latest = newest(&self.folder).first().map(|f| arrived(&f.1)).unwrap_or(0);
         if latest <= self.latest.replace(latest) {
             return;
         }
-        let icon = self.icon.clone();
-        self.hop.set(0.0);
-        self.hop.animate(
-            &self.icon,
-            1.0,
-            700,
-            anim::STANDARD,
-            move |p| {
-                let lift = (p * std::f64::consts::PI * 2.0).sin().abs() * (1.0 - p) * 16.0;
-                icon.set_margin_bottom(lift as i32);
-                icon.set_margin_top(-(lift as i32));
-            },
-            || {},
-        );
+        self.button.add_css_class("bouncing");
+        let button = self.button.clone();
+        glib::timeout_add_local_once(Duration::from_millis(900), move || button.remove_css_class("bouncing"));
     }
 
     fn fan(self: &Rc<Self>) {
-        if let Some(popover) = self.open.borrow_mut().take() {
-            popover.popdown();
+        let open = self.open.borrow().clone();
+        if let Some(fan) = open {
+            fan.close();
             return;
         }
-        let popover = super::fan::open(&self.button, &self.folder.to_string_lossy(), newest(&self.folder));
         (self.hold)(true);
         let weak = Rc::downgrade(self);
-        popover.connect_closed(move |pop| {
-            let pop = pop.clone();
-            glib::idle_add_local_once(move || pop.unparent());
+        let fan = super::fan::Fan::open(&self.button, &self.folder.to_string_lossy(), newest(&self.folder), move || {
             if let Some(d) = weak.upgrade() {
                 d.open.borrow_mut().take();
                 (d.hold)(false);
             }
         });
-        *self.open.borrow_mut() = Some(popover);
+        *self.open.borrow_mut() = Some(fan);
     }
 }
