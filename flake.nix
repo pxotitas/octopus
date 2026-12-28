@@ -25,6 +25,7 @@
         buildInputs = with pkgs; [
           gtk4
           gtk4-layer-shell
+          pam
         ];
 
         preBuild = ''
