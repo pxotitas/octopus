@@ -1,0 +1,121 @@
+//! The fan the downloads folder opens, as macOS': the newest files rise from
+//! the dock along an arc, one after the other.
+
+use std::rc::Rc;
+
+use gtk::prelude::*;
+use gtk::{gdk, gio, glib, graphene, gsk};
+
+use crate::i18n::t;
+use crate::widgets::anim::{Tween, LINEAR};
+
+const LABEL: i32 = 180;
+const ICON: i32 = 52;
+const GAP: i32 = 10;
+const STEP: f64 = 62.0;
+const BEND: f64 = 78.0;
+const WIDTH: i32 = 2 * (LABEL + GAP + ICON);
+const STAGGER: f64 = 0.09;
+
+fn back(t: f64) -> f64 {
+    let c = 1.4;
+    1.0 + (c + 1.0) * (t - 1.0).powi(3) + c * (t - 1.0).powi(2)
+}
+
+fn row(text: &str, icon: &impl IsA<gtk::Widget>) -> gtk::Button {
+    let button = gtk::Button::new();
+    button.add_css_class("fan-item");
+    button.set_size_request(LABEL + GAP + ICON, ICON);
+    let content = gtk::Box::new(gtk::Orientation::Horizontal, GAP);
+    content.set_halign(gtk::Align::End);
+    let label = gtk::Label::new(Some(text));
+    label.add_css_class("fan-label");
+    label.set_ellipsize(gtk::pango::EllipsizeMode::Middle);
+    label.set_max_width_chars(20);
+    label.set_valign(gtk::Align::Center);
+    content.append(&label);
+    icon.set_size_request(ICON, ICON);
+    content.append(icon);
+    button.set_child(Some(&content));
+    button
+}
+
+fn place(fixed: &gtk::Fixed, items: &[gtk::Button], progress: f64) {
+    let count = items.len();
+    let height = count as f64 * STEP;
+    let span = 1.0 + STAGGER * count.saturating_sub(1) as f64;
+    for (i, item) in items.iter().enumerate() {
+        let local = (progress * span - STAGGER * i as f64).clamp(0.0, 1.0);
+        let eased = back(local);
+        let along = (i + 1) as f64 / count as f64;
+        let x = (WIDTH / 2 - LABEL - GAP - ICON / 2) as f64 + BEND * along * along * eased;
+        let y = height - STEP * ((i + 1) as f64 * eased);
+        let turn = 9.0 * along * along * eased;
+        let transform = gsk::Transform::new()
+            .translate(&graphene::Point::new(x as f32, y as f32))
+            .rotate(turn as f32);
+        fixed.set_child_transform(item, Some(&transform));
+        item.set_opacity((local * 2.0).min(1.0));
+    }
+}
+
+pub fn open(parent: &gtk::Button, folder: &str, files: Vec<(gio::File, gio::FileInfo)>) -> gtk::Popover {
+    let popover = gtk::Popover::new();
+    popover.add_css_class("dock-fan");
+    popover.set_has_arrow(false);
+    popover.set_position(gtk::PositionType::Top);
+    let fixed = gtk::Fixed::new();
+    let mut items = Vec::new();
+
+    for (file, info) in files {
+        let image = super::downloads::picture(&file, &info, ICON);
+        image.add_css_class("fan-icon");
+        let item = row(&info.display_name(), &image);
+        let pop = popover.clone();
+        item.connect_clicked(move |_| {
+            let context = gdk::Display::default().map(|d| d.app_launch_context());
+            if let Err(err) = gio::AppInfo::launch_default_for_uri(&file.uri(), context.as_ref()) {
+                eprintln!("octopus: cannot open {}: {err}", file.uri());
+            }
+            pop.popdown();
+        });
+        items.push(item);
+    }
+
+    let arrow = crate::icons::icon("open_in_new");
+    arrow.add_css_class("fan-more");
+    let title = if items.is_empty() { t("nada novo · abrir a pasta") } else { t("abrir a pasta") };
+    let more = row(title, &arrow);
+    let (folder, pop) = (folder.to_owned(), popover.clone());
+    more.connect_clicked(move |_| {
+        crate::exec::spawn("octopus", &["files", &folder]);
+        pop.popdown();
+    });
+    items.push(more);
+
+    for item in &items {
+        fixed.put(item, 0.0, 0.0);
+    }
+    fixed.set_size_request(WIDTH, (items.len() as f64 * STEP) as i32 + 8);
+    let items = Rc::new(items);
+    place(&fixed, &items, 0.0);
+
+    let outside = gtk::GestureClick::new();
+    let pop = popover.clone();
+    outside.connect_released(move |_, _, _, _| pop.popdown());
+    fixed.add_controller(outside);
+
+    popover.set_child(Some(&fixed));
+    popover.set_parent(parent);
+    popover.popup();
+
+    let tween = Tween::new(0.0);
+    let ms = 260 + 30 * items.len() as u32;
+    let (target, keep) = (fixed.clone(), tween.clone());
+    glib::idle_add_local_once(move || {
+        let canvas = target.clone();
+        keep.animate(&target, 1.0, ms, LINEAR, move |p| place(&canvas, &items, p), || {});
+    });
+    popover.connect_closed(move |_| tween.stop());
+    popover
+}

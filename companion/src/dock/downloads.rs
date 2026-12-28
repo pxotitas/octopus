@@ -1,21 +1,22 @@
-//! The downloads stack at the dock's end: the newest files piled on one icon,
-//! a click fans them out in a popover.
+//! The downloads folder at the dock's end; a click fans out what is new.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
 
 use gtk::prelude::*;
-use gtk::{gdk, gio, glib};
+use gtk::{gio, glib};
 
-use crate::i18n::t;
+use crate::widgets::anim::{self, Tween};
 
-const SHOWN: usize = 12;
+const SHOWN: usize = 7;
+const NEW_FOR: i64 = 7 * 24 * 60 * 60;
 
 pub struct Downloads {
     pub button: gtk::Button,
-    pile: gtk::Overlay,
-    size: i32,
+    icon: gtk::Image,
+    hop: Rc<Tween>,
+    latest: Cell<i64>,
     folder: PathBuf,
     hold: Rc<dyn Fn(bool)>,
     open: RefCell<Option<gtk::Popover>>,
@@ -25,30 +26,35 @@ pub struct Downloads {
 fn newest(folder: &PathBuf) -> Vec<(gio::File, gio::FileInfo)> {
     let dir = gio::File::for_path(folder);
     let Ok(list) = dir.enumerate_children(
-        "standard::name,standard::display-name,standard::icon,standard::content-type,standard::is-hidden,time::modified",
+        "standard::name,standard::display-name,standard::icon,standard::content-type,standard::is-hidden,time::modified,time::changed",
         gio::FileQueryInfoFlags::NONE,
         gio::Cancellable::NONE,
     ) else {
         return Vec::new();
     };
+    let since = glib::DateTime::now_utc().map(|d| d.to_unix()).unwrap_or(0) - NEW_FOR;
     let mut files: Vec<(gio::File, gio::FileInfo)> = list
         .flatten()
         .filter(|info| {
             let name = info.name().to_string_lossy().into_owned();
-            !info.is_hidden() && !name.ends_with(".part") && !name.ends_with(".crdownload")
+            !info.is_hidden() && !name.ends_with(".part") && !name.ends_with(".crdownload") && arrived(info) >= since
         })
         .map(|info| (dir.child(info.name()), info))
         .collect();
-    files.sort_by_key(|(_, info)| std::cmp::Reverse(info.modification_date_time().map(|d| d.to_unix()).unwrap_or(0)));
+    files.sort_by_key(|(_, info)| std::cmp::Reverse(arrived(info)));
     files.truncate(SHOWN);
     files
 }
 
-fn picture(file: &gio::File, info: &gio::FileInfo, size: i32) -> gtk::Image {
+fn arrived(info: &gio::FileInfo) -> i64 {
+    let modified = info.modification_date_time().map(|d| d.to_unix()).unwrap_or(0);
+    modified.max(info.attribute_uint64("time::changed") as i64)
+}
+
+pub fn picture(file: &gio::File, info: &gio::FileInfo, size: i32) -> gtk::Image {
     let image = gtk::Image::new();
     image.set_pixel_size(size);
-    let picture = info.content_type().is_some_and(|c| c.starts_with("image/"));
-    if picture {
+    if info.content_type().is_some_and(|c| c.starts_with("image/")) {
         image.set_from_gicon(&gio::FileIcon::new(file));
     } else if let Some(icon) = info.icon() {
         image.set_from_gicon(&icon);
@@ -64,9 +70,9 @@ impl Downloads {
         button.add_css_class("dock-item");
         button.set_tooltip_text(Some("downloads"));
         let column = gtk::Box::new(gtk::Orientation::Vertical, 4);
-        let pile = gtk::Overlay::new();
-        pile.set_size_request(size, size);
-        column.append(&pile);
+        let icon = gtk::Image::from_icon_name("folder-download");
+        icon.set_pixel_size(size + 6);
+        column.append(&icon);
         let spacer = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         spacer.add_css_class("dock-dots");
         column.append(&spacer);
@@ -75,12 +81,12 @@ impl Downloads {
         let monitor = gio::File::for_path(&folder)
             .monitor_directory(gio::FileMonitorFlags::WATCH_MOVES, gio::Cancellable::NONE)
             .ok();
-        let this = Rc::new(Self { button, pile, size, folder, hold, open: RefCell::default(), _monitor: monitor });
+        let this = Rc::new(Self { button, icon, hop: Tween::new(0.0), latest: Cell::new(0), folder, hold, open: RefCell::default(), _monitor: monitor });
         if let Some(monitor) = &this._monitor {
             let weak = Rc::downgrade(&this);
             monitor.connect_changed(move |_, _, _, _| {
                 if let Some(d) = weak.upgrade() {
-                    d.refresh();
+                    d.notice();
                 }
             });
         }
@@ -90,29 +96,29 @@ impl Downloads {
                 d.fan();
             }
         });
-        this.refresh();
+        this.latest.set(newest(&this.folder).first().map(|f| arrived(&f.1)).unwrap_or(0));
         this
     }
 
-    fn refresh(&self) {
-        while let Some(child) = self.pile.first_child() {
-            self.pile.remove_overlay(&child);
-        }
-        let files = newest(&self.folder);
-        let count = files.len().min(3) as i32;
-        if count == 0 {
-            let folder = gtk::Image::from_icon_name("folder-download");
-            folder.set_pixel_size(self.size);
-            self.pile.add_overlay(&folder);
+    fn notice(&self) {
+        let latest = newest(&self.folder).first().map(|f| arrived(&f.1)).unwrap_or(0);
+        if latest <= self.latest.replace(latest) {
             return;
         }
-        for (depth, (file, info)) in files.iter().take(3).enumerate().rev() {
-            let image = picture(file, info, self.size - 4 * (count - 1));
-            image.set_halign(gtk::Align::Center);
-            image.set_valign(gtk::Align::End);
-            image.set_margin_bottom(4 * depth as i32);
-            self.pile.add_overlay(&image);
-        }
+        let icon = self.icon.clone();
+        self.hop.set(0.0);
+        self.hop.animate(
+            &self.icon,
+            1.0,
+            700,
+            anim::STANDARD,
+            move |p| {
+                let lift = (p * std::f64::consts::PI * 2.0).sin().abs() * (1.0 - p) * 16.0;
+                icon.set_margin_bottom(lift as i32);
+                icon.set_margin_top(-(lift as i32));
+            },
+            || {},
+        );
     }
 
     fn fan(self: &Rc<Self>) {
@@ -120,48 +126,7 @@ impl Downloads {
             popover.popdown();
             return;
         }
-        let popover = gtk::Popover::new();
-        popover.add_css_class("dock-menu");
-        popover.set_has_arrow(false);
-        popover.set_position(gtk::PositionType::Top);
-        let column = gtk::Box::new(gtk::Orientation::Vertical, 8);
-        let grid = gtk::FlowBox::new();
-        grid.set_selection_mode(gtk::SelectionMode::None);
-        grid.set_min_children_per_line(4);
-        grid.set_max_children_per_line(4);
-        for (file, info) in newest(&self.folder) {
-            let item = gtk::Button::new();
-            item.add_css_class("menu-row");
-            let content = gtk::Box::new(gtk::Orientation::Vertical, 4);
-            content.append(&picture(&file, &info, 48));
-            let name = gtk::Label::new(Some(&info.display_name()));
-            name.set_ellipsize(gtk::pango::EllipsizeMode::Middle);
-            name.set_width_chars(10);
-            name.set_max_width_chars(10);
-            content.append(&name);
-            item.set_child(Some(&content));
-            item.set_tooltip_text(Some(&info.display_name()));
-            let pop = popover.clone();
-            item.connect_clicked(move |_| {
-                let context = gdk::Display::default().map(|d| d.app_launch_context());
-                if let Err(err) = gio::AppInfo::launch_default_for_uri(&file.uri(), context.as_ref()) {
-                    eprintln!("octopus: cannot open {}: {err}", file.uri());
-                }
-                pop.popdown();
-            });
-            grid.insert(&item, -1);
-        }
-        column.append(&grid);
-        let folder = gtk::Button::with_label(t("abrir a pasta"));
-        folder.add_css_class("menu-row");
-        let (path, pop) = (self.folder.to_string_lossy().into_owned(), popover.clone());
-        folder.connect_clicked(move |_| {
-            crate::exec::spawn("octopus", &["files", &path]);
-            pop.popdown();
-        });
-        column.append(&folder);
-        popover.set_child(Some(&column));
-        popover.set_parent(&self.button);
+        let popover = super::fan::open(&self.button, &self.folder.to_string_lossy(), newest(&self.folder));
         (self.hold)(true);
         let weak = Rc::downgrade(self);
         popover.connect_closed(move |pop| {
@@ -172,7 +137,6 @@ impl Downloads {
                 (d.hold)(false);
             }
         });
-        popover.popup();
         *self.open.borrow_mut() = Some(popover);
     }
 }

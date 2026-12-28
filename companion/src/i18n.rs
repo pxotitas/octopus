@@ -51,6 +51,7 @@ pub fn date(now: &chrono::DateTime<chrono::Local>) -> String {
 }
 
 const ENTRIES: &[(&str, &str)] = &[
+    ("nada novo · abrir a pasta", "nothing new · open the folder"),
     ("indicador", "indicator"),
     ("embaixo dos apps abertos", "under open apps"),
     ("um ponto", "one dot"),

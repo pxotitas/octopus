@@ -4,6 +4,7 @@
 mod apps;
 mod downloads;
 mod drops;
+mod fan;
 mod shelf;
 mod trash;
 

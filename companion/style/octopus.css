@@ -2503,6 +2503,52 @@ gridview.emoji-grid > child:selected {
   box-shadow: none;
 }
 
+/* the downloads fan, over the dock */
+
+.dock-fan > contents {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+button.fan-item,
+button.fan-item:hover,
+button.fan-item:active {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+.fan-label {
+  background: @surface_container_high;
+  color: @on_surface;
+  border-radius: 999px;
+  padding: 7px 14px;
+  transition: background 180ms cubic-bezier(0.2, 0, 0, 1), color 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+button.fan-item:hover .fan-label {
+  background: @primary;
+  color: @on_primary;
+}
+
+.fan-icon,
+.fan-more {
+  transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+button.fan-item:hover .fan-icon,
+button.fan-item:hover .fan-more {
+  transform: scale(1.14) rotate(-4deg);
+}
+
+.fan-more {
+  background: @surface_container_highest;
+  border-radius: 999px;
+}
+
 /* wallpapers, in the dash */
 
 .wallpapers entry {
