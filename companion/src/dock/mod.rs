@@ -2,6 +2,7 @@
 //! (github.com/andreumassanet/impasto), GPL-3.0.
 
 mod apps;
+mod downloads;
 mod drops;
 mod shelf;
 mod trash;
@@ -21,6 +22,7 @@ use crate::widgets::anim::{self, Tween};
 use crate::widgets::motion::{Motion, Origin};
 use apps::Apps;
 use shelf::Shelf;
+use downloads::Downloads;
 use trash::Trash;
 
 /// How large the icon under the pointer grows.
@@ -84,6 +86,7 @@ pub struct Dock {
     indicator: String,
     bounce: bool,
     trash: Option<Rc<Trash>>,
+    downloads: Option<Rc<Downloads>>,
     launching: RefCell<HashSet<String>>,
     running: RefCell<HashMap<String, Option<String>>>,
     mode: String,
@@ -171,6 +174,19 @@ impl Dock {
                 indicator: config.indicator.clone(),
                 bounce: config.bounce,
                 trash,
+                downloads: config.downloads.then(|| {
+                    let weak = weak.clone();
+                    Downloads::new(
+                        icon,
+                        Rc::new(move |open: bool| {
+                            if let Some(d) = weak.upgrade() {
+                                d.menu_open.set(open);
+                                d.settle(if open { Duration::ZERO } else { HIDE_DELAY });
+                                d.refresh_input();
+                            }
+                        }),
+                    )
+                }),
                 launching: RefCell::default(),
                 running: RefCell::default(),
                 mode: mode.to_owned(),
@@ -361,6 +377,11 @@ impl Dock {
                 trash.button.unparent();
             }
         }
+        if let Some(downloads) = &self.downloads {
+            if downloads.button.parent().is_some() {
+                downloads.button.unparent();
+            }
+        }
         self.shelf.clear();
         let mut last: Option<Kind> = None;
         for item in items {
@@ -370,10 +391,13 @@ impl Dock {
             last = Some(item.kind);
             self.shelf.append(&self.button(item));
         }
+        if last.is_some() && (self.trash.is_some() || self.downloads.is_some()) {
+            self.shelf.append(&divider());
+        }
+        if let Some(downloads) = &self.downloads {
+            self.shelf.append(&downloads.button);
+        }
         if let Some(trash) = &self.trash {
-            if last.is_some() {
-                self.shelf.append(&divider());
-            }
             self.shelf.append(&trash.button);
         }
         self.window.set_visible(self.shelf.first_child().is_some());

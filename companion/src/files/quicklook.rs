@@ -108,7 +108,20 @@ pub fn show(parent: &gtk::Window, items: Vec<(gio::File, gio::FileInfo)>, start:
 fn preview(file: &gio::File, info: &gio::FileInfo) -> gtk::Widget {
     let ct = info.content_type().map(|c| c.to_string()).unwrap_or_default();
     if info.file_type() == gio::FileType::Directory {
-        return big_icon(info);
+        return match file.path() {
+            Some(path) => listing(move || folder(&path)),
+            None => big_icon(info),
+        };
+    }
+    if ct == "application/pdf" {
+        if let Some(path) = file.path() {
+            return pdf(path);
+        }
+    }
+    if ct.contains("zip") || ct.contains("tar") || ct.contains("compressed") || ct.contains("rar") {
+        if let Some(path) = file.path() {
+            return listing(move || archive(&path));
+        }
     }
     if ct.starts_with("image/") {
         let picture = gtk::Picture::new();
@@ -128,9 +141,21 @@ fn preview(file: &gio::File, info: &gio::FileInfo) -> gtk::Widget {
         let video = gtk::Video::for_file(Some(file));
         video.set_autoplay(true);
         video.set_vexpand(true);
-        return video.upcast();
+        let column = gtk::Box::new(gtk::Orientation::Vertical, 8);
+        column.append(&video);
+        if let Some(stream) = video.media_stream() {
+            let column = column.clone();
+            stream.connect_error_notify(move |stream| {
+                if let Some(err) = stream.error() {
+                    let label = gtk::Label::new(Some(&format!("{}: {err}", t("não deu pra tocar este arquivo"))));
+                    label.set_wrap(true);
+                    column.append(&label);
+                }
+            });
+        }
+        return column.upcast();
     }
-    let textual = ct.starts_with("text/") || gio::content_type_is_a(&ct, "text/plain") || ct.contains("json") || ct.contains("xml") || ct.contains("x-shellscript");
+    let textual = ct.starts_with("text/") || gio::content_type_is_a(&ct, "text/plain") || ct.contains("json") || ct.contains("xml") || ct.contains("x-shellscript") || file.path().is_some_and(|p| looks_like_text(&p));
     if textual {
         if let Some(path) = file.path() {
             let mut text = String::new();
@@ -151,6 +176,77 @@ fn preview(file: &gio::File, info: &gio::FileInfo) -> gtk::Widget {
         }
     }
     big_icon(info)
+}
+
+fn looks_like_text(path: &std::path::Path) -> bool {
+    use std::io::Read;
+    let mut head = Vec::new();
+    let Ok(file) = std::fs::File::open(path) else {
+        return false;
+    };
+    let read = file.take(4096).read_to_end(&mut head).is_ok();
+    read && !head.is_empty() && !head.contains(&0)
+}
+
+fn folder(path: &std::path::Path) -> String {
+    let Ok(entries) = std::fs::read_dir(path) else {
+        return String::new();
+    };
+    let mut names: Vec<String> = entries
+        .flatten()
+        .map(|e| {
+            let slash = if e.path().is_dir() { "/" } else { "" };
+            format!("{}{slash}", e.file_name().to_string_lossy())
+        })
+        .filter(|n| !n.starts_with('.'))
+        .collect();
+    names.sort_by_key(|n| (!n.ends_with('/'), n.to_lowercase()));
+    names.truncate(500);
+    names.join("\n")
+}
+
+fn archive(path: &std::path::Path) -> String {
+    let out = std::process::Command::new("bsdtar").arg("-tf").arg(path).output();
+    let text = out.map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default();
+    text.lines().take(500).collect::<Vec<_>>().join("\n")
+}
+
+fn listing(read: impl FnOnce() -> String + Send + 'static) -> gtk::Widget {
+    let view = gtk::TextView::new();
+    view.set_editable(false);
+    view.set_monospace(true);
+    view.add_css_class("quicklook-text");
+    let buffer = view.buffer();
+    glib::spawn_future_local(async move {
+        if let Ok(text) = gio::spawn_blocking(read).await {
+            buffer.set_text(&text);
+        }
+    });
+    gtk::ScrolledWindow::builder().child(&view).vexpand(true).build().upcast()
+}
+
+fn pdf(path: std::path::PathBuf) -> gtk::Widget {
+    let picture = gtk::Picture::new();
+    picture.set_content_fit(gtk::ContentFit::Contain);
+    picture.set_vexpand(true);
+    let p = picture.clone();
+    glib::spawn_future_local(async move {
+        let page = gio::spawn_blocking(move || {
+            std::process::Command::new("pdftoppm")
+                .args(["-png", "-r", "110", "-f", "1", "-singlefile"])
+                .arg("-l")
+                .arg("1")
+                .arg(&path)
+                .output()
+        })
+        .await;
+        if let Ok(Ok(out)) = page {
+            if let Ok(texture) = gdk::Texture::from_bytes(&glib::Bytes::from_owned(out.stdout)) {
+                p.set_paintable(Some(&texture));
+            }
+        }
+    });
+    picture.upcast()
 }
 
 fn big_icon(info: &gio::FileInfo) -> gtk::Widget {

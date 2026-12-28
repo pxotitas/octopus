@@ -463,12 +463,14 @@ pub struct Dock {
     pub size: u32,
     /// Icons swell under the pointer, after Velatura's dock.
     pub magnify: bool,
-    /// "dot" is macOS' one dot under a running app; "dots" is one per window.
+    /// "dot" is one dot under a running app; "dots" is one per window.
     pub indicator: String,
     /// An icon hops while its app opens.
     pub bounce: bool,
     /// The trash at the end of the dock; files dropped on it go to it.
     pub trash: bool,
+    /// A stack with the newest downloads, before the trash.
+    pub downloads: bool,
     /// The last apps closed that aren't pinned, after a divider; 0 hides them.
     pub recents: u32,
     /// Apps closed lately, newest first; kept by the dock.
@@ -486,6 +488,7 @@ impl Default for Dock {
             indicator: "dot".into(),
             bounce: true,
             trash: true,
+            downloads: true,
             recents: 3,
             recent: Vec::new(),
         }

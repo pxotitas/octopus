@@ -51,6 +51,21 @@ pub fn date(now: &chrono::DateTime<chrono::Local>) -> String {
 }
 
 const ENTRIES: &[(&str, &str)] = &[
+    ("indicador", "indicator"),
+    ("embaixo dos apps abertos", "under open apps"),
+    ("um ponto", "one dot"),
+    ("um por janela", "one per window"),
+    ("pular ao abrir", "bounce on launch"),
+    ("o ícone pula até a janela aparecer", "the icon hops until the window shows"),
+    ("no fim da dock; solte arquivos nela pra apagar", "at the end of the dock; drop files on it to delete"),
+    ("apps recentes", "recent apps"),
+    ("os últimos fechados, depois de um divisor", "last closed, after a divider"),
+    ("arraste um ícone pra mudar a ordem; arraste pra fora (ou pra lixeira) pra tirar; solte um .desktop pra fixar", "drag an icon to reorder; drag it out (or onto the trash) to remove; drop a .desktop to pin"),
+    ("ícones e itens", "icons and items"),
+    ("pilha de downloads", "downloads stack"),
+    ("os arquivos mais novos, num clique", "the newest files, one click away"),
+    ("abrir a pasta", "open the folder"),
+    ("não deu pra tocar este arquivo", "cannot play this file"),
     ("cor do ícone", "icon color"),
     ("padrão segue o estilo do módulo", "default follows the module style"),
     ("o módulo inteiro, maior ou menor", "the whole module, bigger or smaller"),

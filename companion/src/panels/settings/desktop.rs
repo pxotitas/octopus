@@ -150,12 +150,15 @@ pub fn dock(ctx: &Rc<Ctx>) -> gtk::Widget {
     let c = ctx.clone();
     let trash = switch(dock.trash, move |on| c.edit(|cfg| cfg.dock.trash = on));
     let c = ctx.clone();
+    let downloads = switch(dock.downloads, move |on| c.edit(|cfg| cfg.dock.downloads = on));
+    let c = ctx.clone();
     let recents = slider(0.0, 6.0, 1.0, dock.recents as f64, |v| if v < 0.5 { t("nenhum").to_owned() } else { format!("{v:.0}") }, move |v| c.edit(|cfg| cfg.dock.recents = v as u32));
-    column.append(&label(t("como no macos")));
+    column.append(&label(t("ícones e itens")));
     column.append(&group(&[
         &stacked("more_horiz", t("indicador"), t("embaixo dos apps abertos"), &indicator),
         &inline("animation", t("pular ao abrir"), t("o ícone pula até a janela aparecer"), &bounce),
         &inline("delete", t("lixeira"), t("no fim da dock; solte arquivos nela pra apagar"), &trash),
+        &inline("download", t("pilha de downloads"), t("os arquivos mais novos, num clique"), &downloads),
         &stacked("history", t("apps recentes"), t("os últimos fechados, depois de um divisor"), &recents),
     ]));
     column.append(&hint(t("arraste um ícone pra mudar a ordem; arraste pra fora (ou pra lixeira) pra tirar; solte um .desktop pra fixar")));

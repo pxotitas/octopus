@@ -93,6 +93,12 @@ fn run_daemon() -> glib::ExitCode {
             app.quit();
             return;
         }
+        // the wayland input method drops dead keys (quotes, ^) on layer surfaces
+        if std::env::var_os("GTK_IM_MODULE").is_none() {
+            if let Some(settings) = gtk::Settings::default() {
+                settings.set_gtk_im_module(Some("gtk-im-context-simple"));
+            }
+        }
         let guard = app.hold();
         let shell = shell::Shell::new(app);
         let commands = match ipc::listen() {
