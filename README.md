@@ -46,26 +46,26 @@ then, at the end of `~/.config/niri/config.kdl`:
 include "~/.config/octopus/niri.kdl"
 ```
 
-### prebuilt AppImage
+### appimage
 
-Download the latest rolling build from [releases](https://github.com/pxotitas/octopus/releases/tag/edge). It is built for x86_64 Linux and does not require Rust or Cargo on the target machine.
+download the latest build from [releases](https://github.com/pxotitas/octopus/releases/tag/edge). it's built for x86_64 linux, so you don't need rust or cargo on your machine.
 
 ```sh
 chmod +x octopus-x86_64.AppImage
 ./octopus-x86_64.AppImage
 ```
 
-The AppImage bundles Octopus and its Nix runtime closure. It does not bundle the desktop session or every external integration: use Niri and install the runtime tools and services listed in the [docs](https://pxotitas.github.io/octopus/docs/). The bundled runtime also needs unprivileged user namespaces enabled by the kernel. OpenGL compatibility can vary outside NixOS, so the AppImage still needs testing on the target distro and graphics stack. On NixOS, enable AppImage support with `programs.appimage.enable = true;` and `programs.appimage.binfmt = true;`.
+the appimage includes octopus and its nix runtime dependencies, but not niri, the desktop session or every external tool. check the [docs](https://pxotitas.github.io/octopus/docs/) for the remaining dependencies. it also needs unprivileged user namespaces enabled. opengl compatibility may vary between distros and drivers. on nixos, enable appimage support with `programs.appimage.enable = true;` and `programs.appimage.binfmt = true;`.
 
-### NixOS flake
+### nixos
 
-Add Octopus as an input to your system flake:
+add octopus to your system flake:
 
 ```nix
 inputs.octopus.url = "github:pxotitas/octopus";
 ```
 
-Then add its module to your NixOS configuration:
+then add its module to your nixos configuration:
 
 ```nix
 modules = [
@@ -73,14 +73,14 @@ modules = [
 ];
 ```
 
-Update the input and rebuild:
+update the input and rebuild:
 
 ```sh
 nix flake lock --update-input octopus
 sudo nixos-rebuild switch --flake .#hostname
 ```
 
-The module installs the prebuilt Nix package; it does not compile the companion. Keep the repository cloned at `~/.config/octopus` for its editable configuration and scripts, then add the Niri include shown above. The flake package currently supports `x86_64-linux`.
+this installs the prebuilt nix package, without compiling the companion on your machine. keep the repo at `~/.config/octopus` for its config and scripts, then add the niri include shown above. currently supports `x86_64-linux`.
 
 the dependencies and everything else are in the [docs](https://pxotitas.github.io/octopus/docs/).
 
