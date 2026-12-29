@@ -55,7 +55,7 @@ chmod +x octopus-x86_64.AppImage
 ./octopus-x86_64.AppImage
 ```
 
-The AppImage bundles Octopus and its Nix runtime closure. It does not bundle the desktop session or every external integration: use Niri and install the runtime tools and services listed in the [docs](https://pxotitas.github.io/octopus/docs/). On NixOS, enable AppImage support with `programs.appimage.enable = true;` and `programs.appimage.binfmt = true;`.
+The AppImage bundles Octopus and its Nix runtime closure. It does not bundle the desktop session or every external integration: use Niri and install the runtime tools and services listed in the [docs](https://pxotitas.github.io/octopus/docs/). The bundled runtime also needs unprivileged user namespaces enabled by the kernel. On NixOS, enable AppImage support with `programs.appimage.enable = true;` and `programs.appimage.binfmt = true;`.
 
 ### NixOS flake
 
