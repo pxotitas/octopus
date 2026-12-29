@@ -1,8 +1,9 @@
-name: nix
+name: nix and AppImage
 
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
     paths:
       - ".github/workflows/nix.yml"
@@ -72,80 +73,89 @@ jobs:
           mapfile -t paths < <(nix-store -qR "$(readlink -f result)")
           cachix push "$CACHIX_CACHE" "${paths[@]}"
 
-  publish-edge:
+  appimage:
     needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build.outputs.cache_published == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: cachix/install-nix-action@v31
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Bundle AppImage
+        run: |
+          nix bundle --bundler github:ralismark/nix-appimage --out-link octopus.AppImage .#default
+          cp -L octopus.AppImage octopus-x86_64.AppImage
+          chmod +x octopus-x86_64.AppImage
+          test -s octopus-x86_64.AppImage
+          file octopus-x86_64.AppImage
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: octopus-appimage
+          path: octopus-x86_64.AppImage
+          if-no-files-found: error
+          retention-days: 3
+
+  publish-edge:
+    needs: [build, appimage]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
-      - name: Update rolling edge release
-        uses: actions/github-script@v7
+      - uses: actions/checkout@v4
         with:
-          script: |
-            const { owner, repo } = context.repo;
-            const ref = "tags/edge";
+          fetch-depth: 0
 
-            let edgeExists = true;
-            try {
-              await github.rest.git.getRef({ owner, repo, ref });
-            } catch (error) {
-              if (error.status !== 404) throw error;
-              edgeExists = false;
-            }
+      - uses: actions/download-artifact@v4
+        with:
+          name: octopus-appimage
 
-            if (edgeExists) {
-              await github.rest.git.updateRef({
-                owner,
-                repo,
-                ref,
-                sha: context.sha,
-                force: true,
-              });
-            } else {
-              await github.rest.git.createRef({
-                owner,
-                repo,
-                ref: "refs/tags/edge",
-                sha: context.sha,
-              });
-            }
+      - name: Update rolling edge release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if git ls-remote --exit-code --tags origin refs/tags/edge >/dev/null 2>&1; then
+            git fetch --force origin refs/tags/edge:refs/tags/edge
+            git tag -f edge "$GITHUB_SHA"
+            git push --force origin refs/tags/edge
+          else
+            git tag edge "$GITHUB_SHA"
+            git push origin refs/tags/edge
+          fi
 
-            const body = [
-              "Rolling x86_64 Nix build from main.",
-              "",
-              "Use github:pxotitas/octopus/edge as the flake reference.",
-              "The binary closure is published to the configured Cachix cache.",
-              "",
-              "This release moves with successful pushes to main."
-            ].join("\n");
+          body="Rolling x86_64 builds from main.
 
-            try {
-              const { data: release } = await github.rest.repos.getReleaseByTag({
-                owner,
-                repo,
-                tag: "edge",
-              });
-              await github.rest.repos.updateRelease({
-                owner,
-                repo,
-                release_id: release.id,
-                name: "Octopus edge",
-                body,
-                prerelease: true,
-                make_latest: "false",
-              });
-            } catch (error) {
-              if (error.status !== 404) throw error;
-              await github.rest.repos.createRelease({
-                owner,
-                repo,
-                tag_name: "edge",
-                target_commitish: context.sha,
-                name: "Octopus edge",
-                body,
-                draft: false,
-                prerelease: true,
-                make_latest: "false",
-              });
-            }
+          The release includes an AppImage that can be run without compiling Octopus.
+          The Nix binary closure is also published to Cachix when the cache is configured.
+
+          This prerelease moves with successful pushes to main."
+          if gh release view edge >/dev/null 2>&1; then
+            gh release edit edge --title "Octopus edge" --notes "$body" --prerelease
+          else
+            gh release create edge --title "Octopus edge" --notes "$body" --prerelease
+          fi
+          gh release upload edge octopus-x86_64.AppImage --clobber
+
+  publish-release:
+    needs: appimage
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: octopus-appimage
+
+      - name: Publish AppImage on version release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" octopus-x86_64.AppImage --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" octopus-x86_64.AppImage --generate-notes --title "Octopus $GITHUB_REF_NAME"
+          fi
