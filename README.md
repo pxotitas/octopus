@@ -259,7 +259,7 @@ chmod +x octopus-x86_64.AppImage
 ./octopus-x86_64.AppImage
 ```
 
-É um build pronto para Linux x86_64; não precisa de Rust nem Cargo na máquina. O AppImage inclui o Octopus e o fechamento de dependências do Nix, mas não inclui o Niri, a sessão gráfica, serviços do sistema nem todas as ferramentas externas de integração. Instale as dependências de runtime listadas abaixo. Drivers gráficos e a integração com o desktop continuam dependendo da distro.
+É um build pronto para Linux x86_64; não precisa de Rust nem Cargo na máquina. O AppImage inclui o Octopus e o fechamento de dependências do Nix, mas não inclui o Niri, a sessão gráfica, serviços do sistema nem todas as ferramentas externas de integração. Instale as dependências de runtime listadas abaixo. O runtime também precisa que namespaces de usuário sem privilégios estejam habilitados no kernel. Drivers gráficos e a integração com o desktop continuam dependendo da distro.
 
 ### NixOS via flake
 
@@ -284,12 +284,12 @@ nix flake lock --update-input octopus
 sudo nixos-rebuild switch --flake .#hostname
 ```
 
-Isso instala o pacote Nix já compilado, sem compilar o companion na sua máquina. Mantenha o repositório em `~/.config/octopus` para ter os arquivos de configuração e scripts, e inclua `~/.config/octopus/niri.kdl` no config do Niri como mostrado abaixo. O pacote da flake atualmente suporta `x86_64-linux`.
+Isso instala o pacote Nix já compilado, sem compilar o companion na sua máquina. Mantenha o repositório em `~/.config/octopus` para ter os arquivos de configuração e scripts; não rode o `install.sh`, porque ele compila do zero e substitui o binário instalado. Inclua `~/.config/octopus/niri.kdl` no config do Niri como mostrado abaixo. O pacote da flake atualmente suporta `x86_64-linux`.
 
 depende de: `niri gtk4 gtk4-layer-shell pam dbus lua curl python python-dateutil
 iso-codes matugen awww cliphist wl-clipboard wtype playerctl cava brightnessctl
 pipewire libpulse networkmanager bluez-utils fd rofi ttf-material-symbols-variable
-unicode-emoji unicode-cldr-annotations`, mais o `cargo` pra compilar. matuwall e
+unicode-emoji unicode-cldr-annotations`, mais o `cargo` apenas se for compilar do código-fonte. matuwall e
 fuzzel são opcionais.
 
 o repo mora no próprio `~/.config/octopus`:
