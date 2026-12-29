@@ -250,26 +250,26 @@ mais detalhes em [`docs/`](docs/README.md).
 
 ## instalar
 
-### AppImage
+### appimage
 
-Baixe `octopus-x86_64.AppImage` na [release edge](https://github.com/pxotitas/octopus/releases/tag/edge), dê permissão de execução e abra:
+baixe `octopus-x86_64.AppImage` na [release edge](https://github.com/pxotitas/octopus/releases/tag/edge), dê permissão de execução e abra:
 
 ```sh
 chmod +x octopus-x86_64.AppImage
 ./octopus-x86_64.AppImage
 ```
 
-É um build pronto para Linux x86_64; não precisa de Rust nem Cargo na máquina. O AppImage inclui o Octopus e o fechamento de dependências do Nix, mas não inclui o Niri, a sessão gráfica, serviços do sistema nem todas as ferramentas externas de integração. Instale as dependências de runtime listadas abaixo. O runtime também precisa que namespaces de usuário sem privilégios estejam habilitados no kernel. A compatibilidade com OpenGL pode variar fora do NixOS, então ainda é necessário testar o AppImage na distro e nos drivers de destino. Drivers gráficos e a integração com o desktop continuam dependendo da distro.
+é um build pronto pra linux x86_64, então não precisa de rust nem cargo na máquina. o appimage inclui o octopus e as dependências de runtime do nix, mas não inclui o niri, a sessão gráfica, serviços do sistema nem todas as ferramentas externas. instale as dependências listadas abaixo. também precisa que namespaces de usuário sem privilégios estejam habilitados no kernel. a compatibilidade com opengl pode variar entre distros e drivers.
 
-### NixOS via flake
+### nixos
 
-Adicione o input ao flake do sistema:
+adicione o input ao flake do sistema:
 
 ```nix
 inputs.octopus.url = "github:pxotitas/octopus";
 ```
 
-Importe o módulo na configuração do NixOS:
+importe o módulo na configuração do nixos:
 
 ```nix
 modules = [
@@ -277,14 +277,14 @@ modules = [
 ];
 ```
 
-Depois atualize o input e faça o rebuild:
+depois atualize o input e faça o rebuild:
 
 ```sh
 nix flake lock --update-input octopus
 sudo nixos-rebuild switch --flake .#hostname
 ```
 
-Isso instala o pacote Nix já compilado, sem compilar o companion na sua máquina. Mantenha o repositório em `~/.config/octopus` para ter os arquivos de configuração e scripts; não rode o `install.sh`, porque ele compila do zero e substitui o binário instalado. Inclua `~/.config/octopus/niri.kdl` no config do Niri como mostrado abaixo. O pacote da flake atualmente suporta `x86_64-linux`.
+isso instala o pacote nix já compilado, sem compilar o companion na sua máquina. mantenha o repo em `~/.config/octopus` pros arquivos de config e scripts. não rode o `install.sh`, porque ele compila do zero e substitui o binário instalado. inclua `~/.config/octopus/niri.kdl` no config do niri como mostrado abaixo. atualmente suporta `x86_64-linux`.
 
 depende de: `niri gtk4 gtk4-layer-shell pam dbus lua curl python python-dateutil
 iso-codes matugen awww cliphist wl-clipboard wtype playerctl cava brightnessctl
