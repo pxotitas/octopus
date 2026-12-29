@@ -84,5 +84,11 @@
         default = octopus;
         octopus = octopus;
       };
+
+      nixosModules.default = { pkgs, ... }: {
+        environment.systemPackages = [
+          self.packages.${pkgs.stdenv.hostPlatform.system}.default
+        ];
+      };
     };
 }
