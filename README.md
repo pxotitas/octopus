@@ -248,26 +248,26 @@ more in [`docs/`](docs/README.md).
 
 ## install
 
-### AppImage
+### appimage
 
-Download `octopus-x86_64.AppImage` from the [rolling edge release](https://github.com/pxotitas/octopus/releases/tag/edge), make it executable and run it:
+download `octopus-x86_64.AppImage` from the [edge release](https://github.com/pxotitas/octopus/releases/tag/edge), make it executable and run it:
 
 ```sh
 chmod +x octopus-x86_64.AppImage
 ./octopus-x86_64.AppImage
 ```
 
-This is a prebuilt x86_64 Linux build; Rust and Cargo are not needed on the target machine. It bundles Octopus and its Nix runtime closure, but not Niri, the desktop session, system services or every external integration tool. Install the runtime dependencies below. Graphics drivers and host desktop integration remain provided by the distro.
+it's a prebuilt x86_64 linux build, so you don't need rust or cargo on your machine. it includes octopus and its nix runtime dependencies, but not niri, the desktop session, system services or every external tool. install the runtime dependencies below. graphics drivers and desktop integration are still provided by your distro.
 
-### NixOS flake
+### nixos
 
-Add the flake input:
+add the flake input:
 
 ```nix
 inputs.octopus.url = "github:pxotitas/octopus";
 ```
 
-Import the module in your NixOS configuration:
+import the module in your nixos configuration:
 
 ```nix
 modules = [
@@ -275,14 +275,14 @@ modules = [
 ];
 ```
 
-Then run:
+then run:
 
 ```sh
 nix flake lock --update-input octopus
 sudo nixos-rebuild switch --flake .#hostname
 ```
 
-This installs the prebuilt Nix package without compiling it. Keep the repository at `~/.config/octopus` for its configuration and scripts, and include `~/.config/octopus/niri.kdl` in your Niri config as shown below. The flake package currently targets `x86_64-linux`.
+this installs the prebuilt nix package without compiling it. keep the repo at `~/.config/octopus` for its config and scripts, and include `~/.config/octopus/niri.kdl` in your niri config as shown below. currently supports `x86_64-linux`.
 
 needs: `niri gtk4 gtk4-layer-shell pam dbus lua curl python python-dateutil
 iso-codes matugen awww cliphist wl-clipboard wtype playerctl cava brightnessctl
