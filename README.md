@@ -248,6 +248,42 @@ more in [`docs/`](docs/README.md).
 
 ## install
 
+### AppImage
+
+Download `octopus-x86_64.AppImage` from the [rolling edge release](https://github.com/pxotitas/octopus/releases/tag/edge), make it executable and run it:
+
+```sh
+chmod +x octopus-x86_64.AppImage
+./octopus-x86_64.AppImage
+```
+
+This is a prebuilt x86_64 Linux build; Rust and Cargo are not needed on the target machine. It bundles Octopus and its Nix runtime closure, but not Niri, the desktop session, system services or every external integration tool. Install the runtime dependencies below. Graphics drivers and host desktop integration remain provided by the distro.
+
+### NixOS flake
+
+Add the flake input:
+
+```nix
+inputs.octopus.url = "github:pxotitas/octopus";
+```
+
+Import the module in your NixOS configuration:
+
+```nix
+modules = [
+  octopus.nixosModules.default
+];
+```
+
+Then run:
+
+```sh
+nix flake lock --update-input octopus
+sudo nixos-rebuild switch --flake .#hostname
+```
+
+This installs the prebuilt Nix package without compiling it. Keep the repository at `~/.config/octopus` for its configuration and scripts, and include `~/.config/octopus/niri.kdl` in your Niri config as shown below. The flake package currently targets `x86_64-linux`.
+
 needs: `niri gtk4 gtk4-layer-shell pam dbus lua curl python python-dateutil
 iso-codes matugen awww cliphist wl-clipboard wtype playerctl cava brightnessctl
 pipewire libpulse networkmanager bluez-utils fd rofi ttf-material-symbols-variable
