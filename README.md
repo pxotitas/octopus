@@ -259,7 +259,7 @@ chmod +x octopus-x86_64.AppImage
 ./octopus-x86_64.AppImage
 ```
 
-É um build pronto para Linux x86_64; não precisa de Rust nem Cargo na máquina. O AppImage inclui o Octopus e o fechamento de dependências do Nix, mas não inclui o Niri, a sessão gráfica, serviços do sistema nem todas as ferramentas externas de integração. Instale as dependências de runtime listadas abaixo. O runtime também precisa que namespaces de usuário sem privilégios estejam habilitados no kernel. Drivers gráficos e a integração com o desktop continuam dependendo da distro.
+É um build pronto para Linux x86_64; não precisa de Rust nem Cargo na máquina. O AppImage inclui o Octopus e o fechamento de dependências do Nix, mas não inclui o Niri, a sessão gráfica, serviços do sistema nem todas as ferramentas externas de integração. Instale as dependências de runtime listadas abaixo. O runtime também precisa que namespaces de usuário sem privilégios estejam habilitados no kernel. A compatibilidade com OpenGL pode variar fora do NixOS, então ainda é necessário testar o AppImage na distro e nos drivers de destino. Drivers gráficos e a integração com o desktop continuam dependendo da distro.
 
 ### NixOS via flake
 
