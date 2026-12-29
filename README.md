@@ -287,7 +287,7 @@ This installs the prebuilt Nix package without compiling it. Keep the repository
 needs: `niri gtk4 gtk4-layer-shell pam dbus lua curl python python-dateutil
 iso-codes matugen awww cliphist wl-clipboard wtype playerctl cava brightnessctl
 pipewire libpulse networkmanager bluez-utils fd rofi ttf-material-symbols-variable
-unicode-emoji unicode-cldr-annotations`, plus `cargo` to build. matuwall and
+unicode-emoji unicode-cldr-annotations`, plus `cargo` only if building from source. matuwall and
 fuzzel are optional.
 
 the repo lives in `~/.config/octopus` itself:
