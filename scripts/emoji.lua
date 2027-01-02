@@ -1,6 +1,4 @@
 #!/usr/bin/env lua
--- from impasto (github.com/andreumassanet/impasto), GPL-3.0; ported from python.
-
 -- List every emoji with its name, keywords, group and skin tones.
 --
 -- Usage: emoji.lua [language] [--tsv]
