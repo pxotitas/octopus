@@ -1,18 +1,4 @@
 #!/usr/bin/env lua
--- from velatura (github.com/pxdritz1/velatura), itself built on impasto, GPL-3.0;
--- ported from python, which spent most of its time starting up.
-
--- One track's lyrics from lrclib.net, timed per line when it has them.
---
--- Usage: lyrics.lua <artist> <title> <album> <seconds>
---
--- Prints {"available": true, "synced": bool, "instrumental": bool, "lines":
--- [{"t": seconds, "text": "..."}]} (t is -1 for unsynced lyrics) or
--- {"available": false, "reason": "missing" | "network"}.
---
--- Answers are cached in the state directory, a miss for a week, so a track
--- asked for again costs nothing. A failure is not cached: the shell asks
--- again on its own schedule.
 
 local here = arg[0]:match("(.*/)") or "./"
 package.path = here .. "lib/?.lua;" .. package.path
