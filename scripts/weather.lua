@@ -1,14 +1,4 @@
 #!/usr/bin/env lua
--- from velatura (github.com/pxdritz1/velatura), GPL-3.0; ported from python.
-
--- The weather from Open-Meteo (open-meteo.com): no key, a week back and two
--- ahead, so the dash can answer "yesterday" or "next thursday".
---
--- With no place configured, the place comes from the IP (ipwho.is), which is
--- only approximate; a named place goes through Open-Meteo's geocoding, and
--- "lat,lon" is used as is. The place that answered is always reported back.
---
--- Any failure is reported as unavailable, never as a guessed value.
 
 local here = arg[0]:match("(.*/)") or "./"
 package.path = here .. "lib/?.lua;" .. package.path
